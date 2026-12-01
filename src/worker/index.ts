@@ -2,7 +2,7 @@ import type { Env } from '../server/r2';
 import type { Handler } from './shared';
 import { answerbook, collection, dailyNews, hotboard, postBySlug, postList } from './handlers/api';
 import { articleShellBlocked, blogPost } from './handlers/blog';
-import { dailyImage, media } from './handlers/media';
+import { dailyImage, media, animeImage } from './handlers/media';
 import { rss, sitemap } from './handlers/feeds';
 
 // Order matters: fixed /api paths must come before the generic /api/:collection route.
@@ -16,6 +16,7 @@ const routes: { pattern: RegExp; handler: Handler }[] = [
   { pattern: /^\/api\/([^/]+)$/, handler: collection },
   { pattern: /^\/blog\/([^/]+)$/, handler: blogPost },
   { pattern: /^\/daily-image\/([^/]+)$/, handler: dailyImage },
+  { pattern: /^\/anime-image\/([^/]+)$/, handler: animeImage },
   { pattern: /^\/media\/(.+)$/, handler: media },
   { pattern: /^\/rss\.xml$/, handler: rss },
   { pattern: /^\/sitemap\.xml$/, handler: sitemap },

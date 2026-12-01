@@ -89,3 +89,51 @@ export const dailyImage: Handler = async (request, env, params) => {
     return new Response(object.body, { headers });
   } catch (error) { return errorResponse(error); }
 };
+
+// Aggregator-generated anime artwork is stored flat under one prefix with lowercase slug names.
+// Anything else is a traversal attempt or a stale link, so it is rejected before touching R2.
+export const animeImageNamePattern = /^[a-z0-9-]{1,120}\.(?:jpe?g|png|webp|gif)$/;
+const animeImageTypes: Record<string, string> = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',
+};
+
+// Names are content-addressed (16-hex dhash), so a given URL never changes bytes and can be cached
+// forever. The handler still honours conditional requests for clients that revalidate explicitly.
+function animeImageCacheControl(env: { LOCAL_DEV?: string }): string {
+  return env.LOCAL_DEV === 'true' ? 'no-store' : 'public, max-age=31536000, immutable';
+}
+
+export const animeImage: Handler = async (request, env, params) => {
+  try {
+    if (!env.CONTENT_BUCKET) throw new HttpError(503, '内容服务尚未配置');
+    const file = decodeParam(params[0] ?? '');
+    if (!animeImageNamePattern.test(file)) throw new HttpError(404, '图片不存在');
+    const key = `misc/anime-images/${file}`;
+    const isHead = request.method === 'HEAD';
+    const bodyObject = isHead ? null : await env.CONTENT_BUCKET.get(key);
+    const object = isHead ? await env.CONTENT_BUCKET.head(key) : bodyObject;
+    if (!object) throw new HttpError(404, '图片不存在');
+    const cacheControlValue = animeImageCacheControl(env);
+    const etag = object.httpEtag;
+    const ifNoneMatch = request.headers.get('If-None-Match');
+    const ifModifiedSince = request.headers.get('If-Modified-Since');
+    const notModified = (ifNoneMatch && etagMatches(ifNoneMatch, etag))
+      || (!ifNoneMatch && ifModifiedSince && Date.parse(ifModifiedSince) >= object.uploaded.getTime());
+    if (notModified) {
+      if (bodyObject) await bodyObject.body.cancel();
+      return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': cacheControlValue } });
+    }
+    const headers = new Headers({ 'X-Content-Type-Options': 'nosniff' });
+    // writeHttpMetadata copies the object's stored cacheControl; set ours afterwards so it wins.
+    object.writeHttpMetadata(headers);
+    if (!headers.get('Content-Type')) {
+      const extension = file.slice(file.lastIndexOf('.') + 1);
+      headers.set('Content-Type', animeImageTypes[extension] ?? 'application/octet-stream');
+    }
+    headers.set('ETag', etag);
+    headers.set('Last-Modified', object.uploaded.toUTCString());
+    headers.set('Cache-Control', cacheControlValue);
+    headers.set('Content-Length', String(object.size));
+    return new Response(bodyObject?.body ?? null, { headers });
+  } catch (error) { return errorResponse(error); }
+};

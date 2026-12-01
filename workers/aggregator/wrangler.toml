@@ -7,6 +7,8 @@ binding = "CONTENT_BUCKET"
 bucket_name = "icaiming-content"
 
 # All 5 cron triggers allowed on the free plan are in use.
+# Tasks: 0 */6 rankings+hotboard · 0 1 epic+aa-models+ai-capabilities ·
+#        30 1 saying+anilist-anime · 0 14 daily-news · 30 15 daily-news(compensation)+anime-images
 # Cron times are UTC; the mapping lives in src/index.ts (schedule).
 # 0 */6 * * *   → GitHub 趋势 + 热榜（每 6 小时）
 # 0 1 * * *     → Epic 限免 + AA 模型榜（北京 09:00）

@@ -6,6 +6,9 @@ import { githubTrending } from './sources/github';
 import { fetchHotboard, parsePlatforms, type HotboardFile } from './sources/hotboard';
 import { fetchEpic } from './sources/epic';
 import { fetchAaModels } from './sources/aa';
+import { AA_MODELS_KEY, syncCapabilities, type AaModelsFile } from './sources/capabilities';
+import { rollAnimePool } from './sources/anime-image';
+import { syncAnime } from './sources/anilist';
 import { fetchSayings, mergePool } from './sources/saying';
 import { fetchDailyNewsImage } from './sources/daily-news';
 import type { Env, Source, SourcedItem, TaskResult } from './types';
@@ -77,6 +80,30 @@ export async function runAaModels(env: Env): Promise<TaskResult> {
   };
   await env.CONTENT_BUCKET.put('misc/aa-models.json', JSON.stringify(file, null, 2), { httpMetadata: jsonMeta });
   return { task: 'aa-models', ok: items.length, failed: 0 };
+}
+
+export async function runCapabilities(env: Env): Promise<TaskResult> {
+  const existing = await readExisting<AaModelsFile>(env, AA_MODELS_KEY);
+  if (!existing?.items?.length) {
+    console.warn('[ai-capabilities] 缺少 misc/aa-models.json，跳过');
+    return { task: 'ai-capabilities', ok: 0, failed: 0, skipped: true };
+  }
+  const { top20, failed } = await syncCapabilities(env, existing);
+  return { task: 'ai-capabilities', ok: top20.length, failed };
+}
+
+export async function runAnimeImages(env: Env): Promise<TaskResult> {
+  const rolled = await rollAnimePool(env);
+  // An empty day means a bad upstream response: the pool the frontend already knows stays as is.
+  if (!rolled) return { task: 'anime-images', ok: 0, failed: 1, skipped: true };
+  console.log('[anime-images]', `新增 ${rolled.added.length} 张，淘汰 ${rolled.evicted.length} 张，尝试 ${rolled.attempts} 次，池内 ${rolled.index.images.length} 张`);
+  return { task: 'anime-images', ok: rolled.added.length, failed: 0 };
+}
+
+export async function runAnilistAnime(env: Env): Promise<TaskResult> {
+  const result = await syncAnime(env);
+  if (!result.schedule && !result.season) return { task: 'anilist-anime', ok: 0, failed: 1, skipped: true };
+  return { task: 'anilist-anime', ok: result.schedule + result.season, failed: result.failed };
 }
 
 // The newest archived dates strictly before `before`, used to spot an upstream response that has not

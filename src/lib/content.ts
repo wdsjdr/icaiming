@@ -148,3 +148,95 @@ function siteDate(now: Date) {
 export function isPublished(post: Pick<Post, 'draft' | 'date'>, now = new Date()) {
   return !post.draft && post.date <= siteDate(now);
 }
+// Anime data written by the aggregator. Titles fall back across languages, so only the native and
+// romaji spellings are guaranteed; covers may be remote CDN URLs or locally served image paths.
+const animeColor = z.string().regex(/^#?[0-9a-fA-F]{6}$/, '颜色须为十六进制色值');
+// Covers are either remote CDN URLs or locally served /anime-image paths; `link` cannot be reused
+// here because its URL refinement throws on relative strings instead of falling through.
+const animeCover = z.string().min(1).refine(
+  (v) => /^https?:\/\//.test(v) || /^\/(?!\/)/.test(v),
+  '封面须为 HTTP(S) 地址或站内路径',
+);
+const animeTitle = z.object({
+  anilistId: z.number().int().positive(),
+  bgmId: z.number().int().positive().optional(),
+  titleCn: z.string().min(1).optional(),
+  titleNative: z.string().min(1),
+  titleRomaji: z.string().min(1),
+  cover: animeCover,
+  color: animeColor.optional(),
+  siteUrl: webLink,
+});
+export const animeScheduleItemSchema = animeTitle.extend({
+  episode: z.number().int().nonnegative(),
+  totalEpisodes: z.number().int().positive().optional(),
+  airingAt: z.number().int().nonnegative(),
+});
+export const animeScheduleSchema = z.object({
+  updatedAt: z.string().nullable().default(null),
+  weekStart: z.string().min(1),
+  weekEnd: z.string().min(1),
+  items: z.array(animeScheduleItemSchema).default([]),
+});
+export const animeSeasonItemSchema = animeTitle.extend({
+  score: z.number().min(0).max(100).optional(),
+  genres: z.array(z.string().min(1)).default([]),
+  episodes: z.number().int().nonnegative().optional(),
+  popularity: z.number().int().nonnegative(),
+});
+export const animeSeasonSchema = z.object({
+  updatedAt: z.string().nullable().default(null),
+  season: z.string().min(1),
+  year: z.number().int().min(1900).max(2200),
+  items: z.array(animeSeasonItemSchema).default([]),
+});
+// Files are content-addressed by a 16-hex dhash and never rewritten, so the pool is append-only.
+const animeImageHash = z.string().regex(/^[0-9a-f]{8,64}$/i, 'hash 须为十六进制');
+const animeImageFile = z.string().regex(/^[0-9a-f]{16}\.(?:jpe?g|png|webp|gif)$/, '图片文件名不合法');
+export const animeImageEntrySchema = z.object({
+  key: z.string().regex(/^misc\/anime-images\/[0-9a-f]{16}\.(?:jpe?g|png|webp|gif)$/, '图片存储路径不合法'),
+  file: animeImageFile,
+  contentType: z.string().min(1),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+  hash: animeImageHash,
+  addedAt: z.string().min(1),
+});
+export const animeImagesSchema = z.object({
+  updatedAt: z.string().nullable().default(null),
+  images: z.array(animeImageEntrySchema).max(30, '图片池最多保留 30 张').default([]),
+});
+// Artificial Analysis payload. The top-20 order and the modality metadata are newer additions, so
+// they stay optional; unknown future fields are preserved rather than stripped.
+export const aaModelSchema = z.object({
+  slug: z.string().min(1), name: z.string().min(1), baseName: z.string().default(''), baseKey: z.string().default(''),
+  creator: z.string().nullable().default(null), effort: z.string().nullable().default(null), mode: z.string().nullable().default(null),
+  fallback: z.boolean().default(false), isMax: z.boolean().default(false),
+  isBestConfig: z.boolean().default(false), isEfficiencyFrontier: z.boolean().default(false),
+  intelligence: z.number().nullable().default(null), costPerTask: z.number().nullable().default(null),
+  priceInput: z.number().nullable().default(null), priceOutput: z.number().nullable().default(null),
+  releaseDate: z.string().nullable().default(null), sourceUrl: webLink,
+  capabilities: z.array(z.string().min(1)).optional(),
+  inputModalities: z.array(z.string().min(1)).optional(),
+  outputModalities: z.array(z.string().min(1)).optional(),
+}).passthrough();
+export const aaModelsSchema = z.object({
+  updatedAt: z.string().nullable().default(null),
+  source: z.object({ name: z.string().min(1), url: webLink, tier: z.string().default('') }).optional(),
+  stats: z.object({
+    models: z.number().int().nonnegative().default(0), baseModels: z.number().int().nonnegative().default(0),
+    costModels: z.number().int().nonnegative().default(0),
+    medianIntelligence: z.number().nullable().default(null), costMedianIntelligence: z.number().nullable().default(null),
+  }).optional(),
+  top20: z.array(z.string().min(1)).optional(),
+  items: z.array(aaModelSchema).default([]),
+}).passthrough();
+export type AnimeScheduleItem = z.infer<typeof animeScheduleItemSchema>;
+export type AnimeSchedule = z.infer<typeof animeScheduleSchema>;
+export type AnimeSeasonItem = z.infer<typeof animeSeasonItemSchema>;
+export type AnimeSeason = z.infer<typeof animeSeasonSchema>;
+export type AnimeImageEntry = z.infer<typeof animeImageEntrySchema>;
+export type AnimeImages = z.infer<typeof animeImagesSchema>;
+export type AaModel = z.infer<typeof aaModelSchema>;
+export type AaModels = z.infer<typeof aaModelsSchema>;
+

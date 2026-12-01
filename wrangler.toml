@@ -13,7 +13,7 @@ directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "404-page"
 html_handling = "drop-trailing-slash"
-run_worker_first = ["/api/*", "/blog/*", "/daily-image/*", "/media/*", "/rss.xml", "/sitemap.xml", "/article-shell*"]
+run_worker_first = ["/api/*", "/blog/*", "/daily-image/*", "/anime-image/*", "/media/*", "/rss.xml", "/sitemap.xml", "/article-shell*"]
 
 [[r2_buckets]]
 binding = "CONTENT_BUCKET"

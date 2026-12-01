@@ -3,29 +3,47 @@ import PageLayout from '../layouts/PageLayout.astro';
 ---
 <PageLayout title="发现好东西" eyebrow="02 / COLLECTION" english="Resources" description="工具、文档与灵感。让值得留下的东西，在下次需要时更容易找到。" section="resources">
   <div class="resource-tabs" role="tablist" aria-label="发现页分栏" data-resource-tabs>
-    <button type="button" role="tab" id="tab-curated" data-panel="curated" aria-controls="curated" aria-selected="false" tabindex="-1">精选收藏</button>
-    <button type="button" role="tab" id="tab-downloads" data-panel="downloads" aria-controls="downloads" aria-selected="false" tabindex="-1">资源下载</button>
-    <button type="button" role="tab" id="tab-rankings" data-panel="rankings" aria-controls="rankings" aria-selected="false" tabindex="-1">GitHub 趋势</button>
-    <button type="button" role="tab" id="tab-trending" data-panel="trending" aria-controls="trending" aria-selected="true" tabindex="0">平台热榜</button>
-    <button type="button" role="tab" id="tab-models" data-panel="models" aria-controls="models" aria-selected="false" tabindex="-1">模型榜</button>
+    <button type="button" role="tab" id="tab-hot" data-panel="hot" aria-controls="hot" aria-selected="true" tabindex="0">热榜<span class="tab-en">HOT</span></button>
+    <button type="button" role="tab" id="tab-models" data-panel="models" aria-controls="models" aria-selected="false" tabindex="-1">模型<span class="tab-en">MODELS</span></button>
+    <button type="button" role="tab" id="tab-saved" data-panel="saved" aria-controls="saved" aria-selected="false" tabindex="-1">收藏<span class="tab-en">SAVED</span></button>
   </div>
   <div class="resource-panels" data-resource-panels>
-  <section id="curated" class="resource-block" role="tabpanel" data-panel="curated" aria-labelledby="tab-curated" data-resources hidden><div class="section-label"><h2>精选收藏<span class="small-en">CURATED LINKS</span></h2><span class="mono muted">TOOLS / DOCS</span></div><p class="panel-lead">手动整理的收藏，按分类、标签或关键词检索。</p><div class="search-row"><div class="filters" data-resource-filters aria-label="按资源分类筛选"></div><label class="search-field"><span class="eyebrow">检索收藏</span><input type="search" data-resource-search placeholder="工具名称、用途或标签…" aria-label="搜索资源" /></label></div><p data-resource-count class="eyebrow" aria-live="polite"></p><div data-resource-list class="resource-grid" aria-live="polite"><p class="loading">正在整理收藏…</p></div></section>
-  <section id="downloads" class="resource-block" role="tabpanel" data-panel="downloads" aria-labelledby="tab-downloads" hidden><div class="section-label"><h2>资源下载<span class="small-en">DOWNLOADS</span></h2><span class="mono muted">FILES / ASSETS</span></div><p class="panel-lead">手动维护的下载资源，包含本机文件与外部链接。</p><div data-download-list class="download-grid" aria-live="polite"><p class="loading">正在读取下载项…</p></div></section>
-  <section id="rankings" class="resource-block" role="tabpanel" data-panel="rankings" aria-labelledby="tab-rankings" hidden><div class="section-label"><h2>GitHub 趋势<span class="small-en">GITHUB TRENDING</span></h2><span class="mono muted" data-rankings-updated>正在读取…</span></div><p class="panel-lead">GitHub 上今日新增 star 最多的开源仓库，按今日新增 star 数排序；条形长度为相对榜首的比例。</p><div data-rankings aria-live="polite"><p class="loading">正在读取榜单…</p></div><p class="ranking-note mono">来源 GitHub Trending；按今日新增 star 数排序，条形长度为相对榜首的比例。数据由定时任务每 6 小时更新。</p></section>
-  <section id="trending" class="resource-block" role="tabpanel" data-panel="trending" aria-labelledby="tab-trending"><div class="section-label"><h2>平台热榜<span class="small-en">HOTBOARD</span></h2><span class="mono muted" data-hotboard-updated></span></div><p class="panel-lead">各平台实时热榜，点击标题跳转原站；右侧数字为平台原始热度值。</p><div class="filters hotboard-tabs" data-hotboard-tabs aria-label="选择热榜平台"></div><div data-hotboard class="hotboard" aria-live="polite"><p class="loading">正在读取热榜…</p></div></section>
-  <section id="models" class="resource-block" role="tabpanel" data-panel="models" aria-labelledby="tab-models" hidden><div class="section-label"><h2>模型榜<span class="small-en">MODEL BOARD</span></h2><span class="mono muted" data-aa-updated>正在读取…</span></div><p class="panel-lead">同一模型只展示最强配置；智能指数越高越好，单任务成本越低越省。点击任意模型查看各推理等级。</p><div class="model-overview" data-aa-overview hidden></div><p class="model-legend"><span class="mark">◆</span> 效率前沿：同等成本下智能最高 · 散点仅显示成本大于 0 的模型</p><div class="model-controls" data-aa-controls></div><div data-aa-board aria-live="polite"><p class="loading">正在读取模型数据…</p></div><p class="ranking-note mono">数据来源 Artificial Analysis（免费档）；智能指数为其综合评测分数，单任务成本为 AA 标准任务的加权成本，不是实际使用成本。每天 09:00 更新。</p></section>
+  <section id="hot" class="resource-block" role="tabpanel" data-panel="hot" aria-labelledby="tab-hot">
+    <div class="sub-block" id="sub-trending"><div class="section-label"><h2>平台热榜<span class="small-en">HOTBOARD</span></h2><span class="mono muted" data-hotboard-updated></span></div><p class="panel-lead">各平台实时热榜，点击标题跳转原站；右侧数字为平台原始热度值。</p><div class="filters hotboard-tabs" data-hotboard-tabs aria-label="选择热榜平台"></div><div data-hotboard class="hotboard" aria-live="polite"><p class="loading">正在读取热榜…</p></div></div>
+    <div class="sub-block" id="sub-rankings"><div class="section-label"><h2>GitHub 趋势<span class="small-en">GITHUB TRENDING</span></h2><span class="mono muted" data-rankings-updated>正在读取…</span></div><p class="panel-lead">GitHub 上今日新增 star 最多的开源仓库；条形长度为相对榜首的比例。</p><div data-rankings aria-live="polite"><p class="loading">正在读取榜单…</p></div><p class="ranking-note mono">来源 GitHub Trending；按今日新增 star 数排序。数据由定时任务每 6 小时更新。</p></div>
+  </section>
+  <section id="models" class="resource-block" role="tabpanel" data-panel="models" aria-labelledby="tab-models" hidden>
+    <div class="section-label"><h2>模型榜<span class="small-en">MODEL BOARD</span></h2><span class="mono muted" data-aa-updated>正在读取…</span></div>
+    <p class="panel-lead">同一模型的多个推理等级合并为最强配置；智能指数越高越强，单任务成本越低越省。按能力筛选会同时作用于散点图与榜单，点击模型查看各推理等级。</p>
+    <div class="model-caps" data-aa-caps role="group" aria-label="按能力筛选" hidden></div>
+    <details class="model-overview" data-aa-overview open hidden>
+      <summary>成本 × 智能 · 散点图</summary>
+      <div class="model-chart" data-aa-chart></div>
+      <p class="model-legend" data-aa-legend></p>
+    </details>
+    <div class="model-controls" data-aa-controls></div>
+    <div data-aa-board aria-live="polite"><p class="loading">正在读取模型数据…</p></div>
+    <p class="ranking-note mono">数据来源 Artificial Analysis（免费档），能力标签来自 UAPI 模型目录；智能指数为 AA 综合评测分数，单任务成本为 AA 标准任务的加权成本，不是实际使用成本。每天 09:00 更新。</p>
+  </section>
+  <section id="saved" class="resource-block" role="tabpanel" data-panel="saved" aria-labelledby="tab-saved" hidden>
+    <div class="sub-block" id="sub-curated" data-resources><div class="section-label"><h2>精选收藏<span class="small-en">CURATED LINKS</span></h2><span class="mono muted">TOOLS / DOCS</span></div><p class="panel-lead">手动整理的收藏，按分类、标签或关键词检索。</p><div class="search-row"><div class="filters" data-resource-filters aria-label="按资源分类筛选"></div><label class="search-field"><span class="eyebrow">检索收藏</span><input type="search" data-resource-search placeholder="工具名称、用途或标签…" aria-label="搜索资源" /></label></div><p data-resource-count class="eyebrow" aria-live="polite"></p><div data-resource-list class="resource-grid" aria-live="polite"><p class="loading">正在整理收藏…</p></div></div>
+    <div class="sub-block" id="sub-downloads"><div class="section-label"><h2>资源下载<span class="small-en">DOWNLOADS</span></h2><span class="mono muted">FILES / ASSETS</span></div><p class="panel-lead">手动维护的下载资源，包含本机文件与外部链接。</p><div data-download-list class="download-grid" aria-live="polite"><p class="loading">正在读取下载项…</p></div></div>
+  </section>
   </div>
-  <aside class="source-note"><span class="mono">A NOTE ON SOURCES</span><p>精选收藏与资源下载为手动维护；GitHub 趋势、平台热榜与模型榜由聚合 Worker 定时抓取写入 R2（来源 GitHub Trending / UAPI / Artificial Analysis），均标注更新时间，抓取失败时保留上一次结果。限时免费游戏已移至「每日」页。</p></aside>
+  <aside class="source-note"><span class="mono">A NOTE ON SOURCES</span><p>精选收藏与资源下载为手动维护；GitHub 趋势、平台热榜与模型榜由聚合 Worker 定时抓取写入 R2（来源 GitHub Trending / UAPI / Artificial Analysis），均标注更新时间，抓取失败时保留上一次结果。限时免费游戏与番剧已移至「每日」页。</p></aside>
 </PageLayout>
 <style>
-  .resource-tabs { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 40px; padding: 14px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
-  .resource-tabs button { font: 11px var(--font-mono); letter-spacing: .04em; padding: 7px 15px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: transparent; cursor: pointer; }
+  .resource-tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; margin-bottom: 40px; padding: 14px 0; background: var(--bg); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  .resource-tabs::-webkit-scrollbar { display: none; }
+  .resource-tabs button { flex: none; display: inline-flex; align-items: baseline; gap: 8px; font: 13px var(--font-body); letter-spacing: .04em; padding: 8px 18px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: transparent; cursor: pointer; }
+  .resource-tabs .tab-en { font: 9px var(--font-mono); letter-spacing: .08em; opacity: .7; }
   .resource-tabs button:hover { color: var(--accent); border-color: var(--accent); }
   .resource-tabs button[aria-selected='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   .resource-block { margin-bottom: 60px; scroll-margin-top: calc(var(--resource-tabs-h, 84px) + 20px); }
   .resource-block[hidden] { display: none; }
   .resource-block:last-of-type { margin-bottom: 0; }
+  .sub-block { scroll-margin-top: calc(var(--resource-tabs-h, 84px) + 20px); }
+  .sub-block + .sub-block { margin-top: 64px; padding-top: 36px; border-top: 1px solid var(--line); }
   .small-en { font: 9px var(--font-mono); color: var(--muted); margin-left: 16px; letter-spacing: .07em; }
   .panel-lead { max-width: 720px; margin: 14px 0 18px; color: var(--muted); font-size: 13px; line-height: 1.8; }
   .resource-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }.resource-grid :global(.resource-card) { padding: 25px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: flex; flex-direction: column; gap: 14px; }.resource-grid :global(.resource-card:hover) { border-color: var(--accent); }.resource-grid :global(h2) { font-size: 20px; margin: 0; font-weight: 550; }.resource-grid :global(p) { color: var(--muted); font-size: 13px; flex: 1; }.resource-grid :global(.resource-domain) { font: 10px var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
@@ -33,7 +51,7 @@ import PageLayout from '../layouts/PageLayout.astro';
   :global(.ranking-list) { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }:global(.ranking-row) { display: grid; grid-template-columns: 48px 1fr 180px; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }:global(.ranking-rank) { font: 12px var(--font-mono); color: var(--accent); }:global(.ranking-main) { display: flex; flex-direction: column; gap: 9px; min-width: 0; }:global(.ranking-name) { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }:global(.ranking-name strong) { font-size: 17px; font-weight: 550; }:global(.ranking-vendor) { color: var(--muted); font-size: 12px; }:global(.ranking-score) { position: relative; display: flex; justify-content: flex-end; align-items: center; min-height: 26px; }:global(.ranking-bar) { position: absolute; left: 0; top: 50%; transform: translateY(-50%); height: 3px; background: var(--accent); border-radius: 999px; }:global(.ranking-value) { position: relative; font: 11px var(--font-mono); color: var(--muted); background: var(--bg); padding-left: 8px; }
   :global(.ranking-head) { display: grid; grid-template-columns: 48px 1fr 180px; gap: 20px; padding: 0 0 10px; font: 10px var(--font-mono); color: var(--muted); letter-spacing: .06em; }
   :global(.ranking-head span:last-child) { text-align: right; }
-  .ranking-note { margin: 20px 0 0; color: var(--muted); font-size: 10px; letter-spacing: .04em; }
+  .ranking-note { margin: 20px 0 0; color: var(--muted); font-size: 10px; letter-spacing: .04em; line-height: 1.7; }
   :global(.ranking-more) { margin-top: 18px; padding: 8px 16px; border-radius: var(--radius); background: transparent; font-size: 12px; color: var(--muted); }
   :global(.ranking-more:hover) { color: var(--accent); border-color: var(--accent); }
   .hotboard-tabs { margin-bottom: 20px; }
@@ -46,15 +64,47 @@ import PageLayout from '../layouts/PageLayout.astro';
   .hotboard :global(.hot-more) { margin-top: 16px; padding: 8px 16px; border-radius: var(--radius); background: transparent; font-size: 12px; color: var(--muted); }
   .hotboard :global(.hot-more:hover) { color: var(--accent); border-color: var(--accent); }
   .source-note { margin-top: 60px; border-top: 1px solid var(--line); padding-top: 25px; color: var(--muted); }.source-note span { font-size: 10px; }.source-note p { max-width: 600px; margin-top: 12px; font-size: 13px; }
-  .model-overview { margin: 0 0 14px; padding: 16px 18px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .model-caps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
+  .model-caps[hidden] { display: none; }
+  .model-caps :global(.model-caps-label) { flex: none; margin-right: 4px; font: 10px var(--font-mono); color: var(--muted); letter-spacing: .08em; white-space: nowrap; }
+  .model-caps :global(.filter) { flex: none; }
+  .model-overview { margin: 0 0 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
   .model-overview[hidden] { display: none; }
-  .model-overview :global(.model-scatter) { display: block; width: 100%; height: auto; color: var(--muted); }
-  .model-overview :global(.model-scatter .grid) { stroke: var(--line); stroke-width: 1; }
-  .model-overview :global(.model-scatter text) { font: 9px var(--font-mono); fill: var(--muted); }
-  .model-overview :global(.model-scatter .dot) { fill: var(--muted); opacity: .4; cursor: pointer; }
-  .model-overview :global(.model-scatter .dot.front) { fill: var(--accent); opacity: 1; }
-  .model-overview :global(.model-scatter .dot:hover), .model-overview :global(.model-scatter .dot:focus) { opacity: 1; fill: var(--accent); outline: none; }
-  .model-overview :global(.model-scatter .frontier-line) { fill: none; stroke: var(--accent); stroke-width: 1.2; opacity: .65; }
+  .model-overview > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; font: 10px var(--font-mono); letter-spacing: .06em; color: var(--muted); cursor: pointer; list-style: none; user-select: none; }
+  .model-overview > summary::-webkit-details-marker { display: none; }
+  .model-overview > summary::after { content: '展开 ▾'; color: var(--accent); }
+  .model-overview[open] > summary::after { content: '收起 ▴'; }
+  .model-overview > summary:hover { color: var(--ink); }
+  .model-chart { padding: 0 12px; }
+  .model-chart :global(.model-chart-inner) { position: relative; }
+  .model-chart :global(.model-scatter) { display: block; width: 100%; height: auto; overflow: visible; touch-action: manipulation; }
+  .model-chart :global(.model-scatter .grid) { stroke: var(--line); stroke-width: 1; }
+  .model-chart :global(.model-scatter text) { font: 9px var(--font-mono); fill: var(--muted); }
+  .model-chart :global(.model-scatter text.label) { font-size: 10px; pointer-events: none; }
+  .model-chart :global(.model-scatter text.label.is-top) { fill: var(--ink); }
+  .model-chart :global(.model-scatter .zero-band) { fill: color-mix(in srgb, var(--ink) 4%, transparent); stroke: var(--line); stroke-dasharray: 2 3; }
+  .model-chart :global(.model-scatter .frontier-line) { fill: none; stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 4 3; opacity: .5; pointer-events: none; }
+  .model-chart :global(.model-scatter .ring) { fill: none; stroke: var(--accent); stroke-width: 1.2; opacity: .75; pointer-events: none; }
+  .model-chart :global(.model-scatter .dot) { fill: var(--muted); opacity: .3; stroke: transparent; stroke-width: 12; cursor: pointer; transition: opacity .15s; }
+  .model-chart :global(.model-scatter .dot.is-front) { opacity: .6; }
+  .model-chart :global(.model-scatter .dot.is-top) { fill: var(--accent); opacity: 1; }
+  .model-chart :global(.model-scatter .dot:hover), .model-chart :global(.model-scatter .dot:focus-visible) { opacity: 1; fill: var(--ink); outline: none; }
+  .model-chart :global(.model-tip) { position: absolute; z-index: 3; width: max-content; max-width: 240px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); box-shadow: 0 8px 28px rgba(0, 0, 0, .14); font-size: 12px; line-height: 1.5; pointer-events: none; }
+  .model-chart :global(.model-tip[hidden]) { display: none; }
+  .model-chart :global(.model-tip.is-pinned) { pointer-events: auto; }
+  .model-chart :global(.model-tip strong) { display: block; font-size: 13px; font-weight: 550; }
+  .model-chart :global(.tip-meta) { display: block; margin-top: 2px; font: 10px var(--font-mono); color: var(--muted); }
+  .model-chart :global(.tip-stats) { display: block; margin-top: 6px; font: 11px var(--font-mono); font-variant-numeric: tabular-nums; }
+  .model-chart :global(.model-tip .model-tags) { display: flex; margin-top: 8px; }
+  .model-chart :global(.model-tip-open) { display: block; margin-top: 8px; padding: 4px 0; border: 0; background: transparent; color: var(--accent); font: 11px var(--font-mono); cursor: pointer; }
+  .model-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 6px 16px 14px; font: 9px var(--font-mono); color: var(--muted); letter-spacing: .03em; }
+  .model-legend :global(.lg) { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: -1px; }
+  .model-legend :global(.lg-top) { background: var(--accent); }
+  .model-legend :global(.lg-front) { border: 1.2px solid var(--accent); }
+  .model-legend :global(.lg-other) { background: var(--muted); opacity: .4; }
+  :global(.model-tags) { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+  :global(.model-tag) { padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; font: 9px var(--font-mono); color: var(--muted); letter-spacing: .02em; white-space: nowrap; }
+  :global(.model-drawer-head .model-tags) { display: flex; margin-top: 10px; }
   :global(.model-level-scatter) { display: block; width: 100%; height: auto; margin-top: 6px; color: var(--muted); }
   :global(.model-level-scatter .grid) { stroke: var(--line); stroke-width: 1; }
   :global(.model-level-scatter text) { font: 9px var(--font-mono); fill: var(--muted); }
@@ -62,8 +112,6 @@ import PageLayout from '../layouts/PageLayout.astro';
   :global(.model-level-scatter .dot.front) { fill: var(--accent); opacity: 1; }
   :global(.model-level-scatter .frontier-line) { fill: none; stroke: var(--accent); stroke-width: 1.2; opacity: .65; }
   :global(.model-chart-title) { margin: 26px 0 0; font: 10px var(--font-mono); letter-spacing: .06em; color: var(--muted); }
-  .model-legend { margin: 0 0 12px; font: 9px var(--font-mono); color: var(--muted); letter-spacing: .03em; }
-  .model-legend :global(.mark) { color: var(--accent); }
   .model-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 0 0 6px; }
   .model-controls :global(.model-subtabs) { display: flex; gap: 18px; }
   .model-controls :global(.model-view) { font: 11px var(--font-mono); letter-spacing: .04em; padding: 6px 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
@@ -121,8 +169,17 @@ import PageLayout from '../layouts/PageLayout.astro';
   :global(.model-source) { display: inline-flex; margin-top: 20px; font-size: 13px; color: var(--accent); }
   :global(.model-footnote) { margin: 18px 0 0; font: 10px var(--font-mono); color: var(--muted); line-height: 1.7; }
   @media(max-width: 900px) { .resource-grid, .download-grid { grid-template-columns: repeat(2, 1fr); } }
-  @media(max-width: 900px) { .model-overview { display: none !important; } }
-  @media(max-width: 700px) { :global(.model-head), :global(.model-row) { grid-template-columns: 28px minmax(0, 1fr) 64px 80px; gap: 8px; } :global(.model-head.is-cost), :global(.model-row.is-cost) { grid-template-columns: 28px minmax(0, 1fr) 64px 64px; } :global(.model-head.is-cost span:nth-child(5)), :global(.model-row.is-cost > :nth-child(5)) { display: none; } :global(.model-head) { font-size: 9px; } :global(.model-name strong) { font-size: 14px; } :global(.model-num) { font-size: 11px; } :global(.model-open) { display: none; } :global(.model-drawer-panel) { padding: 20px 18px 32px; } :global(.model-kpis) { grid-template-columns: 1fr; } .model-controls :global(.model-note) { margin-left: 0; width: 100%; } }
+  @media(max-width: 700px) {
+    .resource-tabs { margin-bottom: 28px; padding: 10px 0; }
+    .resource-tabs button { flex: 1 0 auto; justify-content: center; }
+    .model-caps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    :global(.model-row .model-tags) { flex-wrap: nowrap; overflow: hidden; max-width: 100%; mask-image: linear-gradient(90deg, #000 85%, transparent); }
+    .model-caps::-webkit-scrollbar { display: none; }
+    .model-chart { padding: 0 6px; }
+    .model-legend { padding: 6px 12px 12px; }
+    :global(.model-head), :global(.model-row) { grid-template-columns: 28px minmax(0, 1fr) 64px 80px; gap: 8px; } :global(.model-head.is-cost), :global(.model-row.is-cost) { grid-template-columns: 28px minmax(0, 1fr) 64px 64px; } :global(.model-head.is-cost span:nth-child(5)), :global(.model-row.is-cost > :nth-child(5)) { display: none; } :global(.model-head) { font-size: 9px; } :global(.model-name strong) { font-size: 14px; } :global(.model-num) { font-size: 11px; } :global(.model-open) { display: none; } :global(.model-drawer-panel) { padding: 20px 18px 32px; } :global(.model-kpis) { grid-template-columns: 1fr; } .model-controls :global(.model-note) { margin-left: 0; width: 100%; }
+    .model-controls :global(.model-search) { flex: 1; width: auto; min-width: 140px; }
+  }
   @media(max-width: 700px) { :global(.ranking-row) { grid-template-columns: 34px 1fr; gap: 10px 16px; }:global(.ranking-score) { grid-column: 2; }:global(.ranking-head) { grid-template-columns: 34px 1fr; gap: 10px 16px; }:global(.ranking-head span:last-child) { display: none; }.hotboard :global(.hot-row) { grid-template-columns: 30px 1fr; }:global(.hot-value) { display: none; } }
-  @media(max-width: 600px) { .resource-grid, .download-grid { grid-template-columns: 1fr; }.small-en { display: none; } }
+  @media(max-width: 600px) { .resource-grid, .download-grid { grid-template-columns: 1fr; }.small-en { display: none; } .sub-block + .sub-block { margin-top: 44px; padding-top: 28px; } }
 </style>
