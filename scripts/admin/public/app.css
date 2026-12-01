@@ -58,6 +58,8 @@ h2 { font-size: 15px; margin: 26px 0 10px; color: var(--muted); font-weight: 600
 p.muted, .muted { color: var(--muted); }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
+.cards .panel { min-width: 0; }
+.cards code { overflow-wrap: anywhere; }
 
 .card {
   background: var(--panel); border: 1px solid var(--line);

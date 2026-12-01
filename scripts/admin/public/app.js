@@ -559,7 +559,7 @@ views.overview = async (view) => {
       </div>
       <div class="row" style="margin-top:14px">
         <button class="btn primary" id="cf-deploy" ${info.cloudflare.apiToken ? '' : 'disabled'}>部署聚合 Worker</button>
-        <span class="muted">部署后 4 条定时任务生效，会消耗 UAPI 额度。</span>
+        <span class="muted">部署后 5 条定时任务生效，会消耗 UAPI 额度。</span>
       </div>
       <div class="grid-2" style="margin-top:14px">
         <label class="field"><span>RUN_TOKEN（至少 16 个字符）</span><input id="cf-run-token" type="password" class="code" autocomplete="new-password" spellcheck="false" placeholder="粘贴要设置的 RUN_TOKEN"></label>
@@ -615,7 +615,7 @@ views.overview = async (view) => {
     };
   }
   document.getElementById('cf-deploy').onclick = async () => {
-    if (!confirm('部署 ic-aiming-aggregator 到 Cloudflare？部署后 4 条定时任务立即生效，会消耗 UAPI 额度。')) return;
+    if (!confirm('部署 ic-aiming-aggregator 到 Cloudflare？部署后 5 条定时任务立即生效，会消耗 UAPI 额度。')) return;
     const result = await runCloudflare('部署聚合 Worker', () => api('/api/cloudflare/deploy-aggregator', { json: {} }));
     if (result) toast(result.ok ? '聚合 Worker 部署完成' : `部署失败：${result.error}`, result.ok ? 'ok' : 'error');
   };
@@ -632,13 +632,27 @@ views.overview = async (view) => {
 };
 
 const AGG_TASKS = [
-  { id: 'rankings', label: 'GitHub 趋势', desc: '写入 rankings/combined.json，不消耗积分。', cost: 0 },
-  { id: 'hotboard', label: '热榜（5 平台）', desc: '写入 misc/hotboard/*，约消耗 5 积分。', cost: 5 },
-  { id: 'daily-news', label: '每日新闻图', desc: '当日图片已存在则跳过；缺失时消耗约 1 积分。', cost: 1 },
-  { id: 'epic', label: 'Epic 限时免费', desc: '写入 misc/epic-free.json，约消耗 1 积分。', cost: 1 },
-  { id: 'saying', label: '一言池', desc: '写入 misc/saying.json，免费。', cost: 0 },
-  { id: 'aa-models', label: 'AA 模型榜', desc: '写入 misc/aa-models.json，免费档约 4 次请求。', cost: 0 },
+  { id: 'rankings', label: 'GitHub 趋势', desc: '抓取 GitHub Trending，不消耗积分。', writes: 'rankings/combined.json', cost: 0 },
+  { id: 'hotboard', label: '热榜（5 平台）', desc: '微博、知乎、B 站、抖音、掘金热榜。', writes: 'misc/hotboard/*', cost: 5 },
+  { id: 'daily-news', label: '每日新闻图', desc: '当日图片已存在则跳过；缺失时才抓取。', writes: 'misc/daily-news/<日期>.jpg', cost: 1 },
+  { id: 'epic', label: 'Epic 限时免费', desc: '本周限免游戏与封面。', writes: 'misc/epic-free.json', cost: 1 },
+  { id: 'saying', label: '一言池', desc: '补充一言池，免费。', writes: 'misc/saying.json', cost: 0 },
+  { id: 'aa-models', label: 'AA 模型榜', desc: 'Artificial Analysis 免费接口，合并同一模型的推理等级，并带上能力标签。', writes: 'misc/aa-models.json', cost: 0 },
+  { id: 'ai-capabilities', label: '模型能力', desc: '从 UAPI 模型目录补全输入/输出模态与能力标签；没有缺失或过期项时跳过。', writes: 'misc/ai-capabilities.json', cost: 2 },
+  { id: 'anilist-anime', label: '番剧排期', desc: 'AniList 本周播出表与本季新番，Bangumi 补中文名，免费。', writes: 'misc/anime/schedule.json、season.json', cost: 0 },
+  { id: 'anime-images', label: '二次元图库', desc: '每天往图库加一张，池子最多 30 张，超出后淘汰最旧的，免费。', writes: 'misc/anime-images/', cost: 0 },
 ];
+
+// Cloudflare Cron 用 UTC；第二列换算成北京时间，方便对照。
+const AGG_CRONS = [
+  ['0 */6 * * *', '每 6 小时', ['rankings', 'hotboard']],
+  ['0 1 * * *', '每天 09:00', ['epic', 'aa-models', 'ai-capabilities']],
+  ['30 1 * * *', '每天 09:30', ['saying', 'anilist-anime']],
+  ['0 14 * * *', '每天 22:00', ['daily-news']],
+  ['30 15 * * *', '每天 23:30', ['daily-news', 'anime-images']],
+];
+
+const aggTaskLabel = (id) => (AGG_TASKS.find((task) => task.id === id) || { label: id }).label;
 
 views.aggregator = async (view) => {
   const info = await api('/api/state');
@@ -656,6 +670,20 @@ views.aggregator = async (view) => {
     <h1>聚合任务</h1>
     <p class="muted">手动执行聚合 Worker（<code>${esc(info.aggregator.url)}</code>）的单个抓取任务，结果直接写入 R2。定时任务由 Cron 自动执行，这里用于补抓或验证。出站：${info.aggregator.proxy ? `代理 <code>${esc(info.aggregator.proxy)}</code>${info.aggregator.network === 'proxy' ? '（当前使用中）' : '（当前不可达，直连中；连接失败会自动重试）'}` : '未配置（直连 Cloudflare）'}。</p>
     <div class="panel">
+      <h2 style="margin-top:0">定时任务</h2>
+      <p class="muted">Cloudflare Cron 用 UTC，第二列是换算后的北京时间。聚合数据只写 R2，不随「发布到生产 R2」上传。</p>
+      <table class="list">
+        <thead><tr><th>Cron（UTC）</th><th>北京时间</th><th>任务</th></tr></thead>
+        <tbody>
+          ${AGG_CRONS.map(([cron, when, ids]) => `<tr>
+            <td><code>${esc(cron)}</code></td>
+            <td>${esc(when)}</td>
+            <td>${ids.map((id) => esc(aggTaskLabel(id))).join('、')}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
       <h2 style="margin-top:0">RUN_TOKEN</h2>
       <p class="muted">${ready
         ? '已就绪，保存在本管理页内存中（关闭管理页后需重新验证）。'
@@ -672,6 +700,7 @@ views.aggregator = async (view) => {
       ${AGG_TASKS.map((task) => `<div class="panel">
         <h2 style="margin-top:0">${esc(task.label)}</h2>
         <p class="muted">${esc(task.desc)}</p>
+        <p class="muted">写入 <code>${esc(task.writes)}</code></p>
         <button class="btn primary" data-task="${task.id}" ${ready ? '' : 'disabled'}>执行 ${esc(task.id)}</button>
       </div>`).join('')}
     </div>

@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import {
   AGGREGATOR_TASKS, AggregatorConfigError, DEFAULT_AGGREGATOR_URL, aggregatorBase, buildRunUrl, callAggregator,
   describeNetworkError, describeRunStatus, describeVerifyStatus, isAggregatorTask, maskProxy, normalizeProxyUrl,
   parseDotenv, resolveProxy,
 } from '../scripts/admin/aggregator';
 import { contentRoot, prepareContent } from '../scripts/content';
+import { schedule } from '../workers/aggregator/src/index';
 
 test('only the nine manual tasks are accepted', () => {
   assert.deepEqual([...AGGREGATOR_TASKS], [
@@ -17,6 +18,15 @@ test('only the nine manual tasks are accepted', () => {
   for (const bad of ['all', '', 'epic ', 'EPIC', 'constructor', '__proto__', undefined, null, 1, ['epic']]) {
     assert.equal(isAggregatorTask(bad), false, String(bad));
   }
+});
+
+test('管理页的任务卡与定时任务表跟随后端定义', async () => {
+  const source = await readFile(new URL('../scripts/admin/public/app.js', import.meta.url), 'utf8');
+  for (const task of AGGREGATOR_TASKS) {
+    assert.match(source, new RegExp(`id: '${task}'`), `任务卡缺少 ${task}`);
+  }
+  const crons = [...source.matchAll(/^\s*\['([0-9*/, ]+)',/gm)].map((match) => match[1].trim());
+  assert.deepEqual(crons, [...schedule.keys()], '定时任务表与 Worker Cron 不一致');
 });
 
 test('aggregator base defaults to the deployed Worker and honours AGGREGATOR_URL', () => {
