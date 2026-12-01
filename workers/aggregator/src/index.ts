@@ -39,9 +39,19 @@ async function run(tasks: Task[], env: Env): Promise<TaskResult[]> {
   const results: TaskResult[] = [];
   for (const task of tasks) {
     try { results.push(await task(env)); }
-    catch (error) { console.error('[aggregator]', error); results.push({ task: task.name, ok: 0, failed: 1 }); }
+    catch (error) {
+      const name = taskName(task);
+      console.error('[aggregator]', name, error);
+      results.push({ task: name, ok: 0, failed: 1, error: error instanceof Error ? error.message : String(error) });
+    }
   }
   return results;
+}
+
+/** Public task name for logs and results; falls back to the function name for cron-only tasks. */
+function taskName(task: Task): string {
+  for (const [name, handler] of tasksByName) if (handler === task) return name;
+  return task.name;
 }
 
 async function digest(value: string): Promise<Uint8Array> {

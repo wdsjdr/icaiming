@@ -55,10 +55,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   </section>
 
   <section class="daily-section" id="anime">
-    <div class="section-label"><h2>本周番剧<span class="small-en">ON AIR</span></h2><span class="mono muted" data-anime-meta></span></div>
+    <div class="section-label"><h2>本周番剧<span class="small-en">ON AIR</span></h2><span class="anime-tools"><span class="mono muted" data-anime-meta></span><button class="adult-toggle" type="button" data-adult-toggle aria-pressed="false" title="点击显示成人向条目（需确认）"><span class="adult-toggle-track" aria-hidden="true"><span class="adult-toggle-knob"></span></span>含成人内容</button></span></div>
+    <p class="adult-note" data-adult-note hidden>已显示成人向条目，封面已做模糊处理。这里只有标题、播出时间与集数。</p>
     <div data-anime-schedule aria-live="polite"><p class="loading">正在读取放送表…</p></div>
-    <div class="season-head"><h3 data-season-title>本季新番</h3><span class="daily-head-links"><a class="small-link" href="https://anilist.co" target="_blank" rel="noopener noreferrer">数据：AniList ↗</a><a class="small-link" href="https://bgm.tv" target="_blank" rel="noopener noreferrer">中文名：Bangumi ↗</a></span></div>
+    <div class="season-head"><h3 data-season-title>本季新番</h3><span class="daily-head-links"><a class="small-link" href="https://github.com/RockinChaos/AniSchedule" target="_blank" rel="noopener noreferrer">数据：AniList / AniSchedule ↗</a><a class="small-link" href="https://bgm.tv" target="_blank" rel="noopener noreferrer">中文名：Bangumi ↗</a></span></div>
     <div data-anime-season><p class="loading">正在读取本季新番…</p></div>
+    <p class="anime-note">播出时间来自 AniList，经 AniSchedule 公开镜像同步，中文名通过 Bangumi 检索补全，仅作信息聚合；本站不存储、不提供任何视频内容。成人向条目默认隐藏，开启后封面同样做模糊处理，且可能仍包含作品名称。</p>
   </section>
 
   <section class="daily-section" id="games">
@@ -75,6 +77,16 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <div data-steam-deals aria-live="polite"><p class="loading">正在读取折扣…</p></div>
     </div>
   </section>
+
+  <dialog class="adult-gate" data-adult-gate aria-labelledby="adult-gate-title">
+    <h3 id="adult-gate-title">显示成人向作品？</h3>
+    <p>这些条目来自 AniList 的公开数据。本站只展示标题、播出时间与集数，不存储、不提供视频或图片内容，封面会做模糊处理。</p>
+    <p class="adult-gate-note">请确认你已年满 18 岁，且所在地区的法律允许浏览此类信息。开启后可随时在同一按钮关闭。</p>
+    <div class="adult-gate-actions">
+      <button class="ghost" type="button" data-adult-cancel>取消</button>
+      <button type="button" data-adult-confirm>我已知悉</button>
+    </div>
+  </dialog>
   </main>
 </BaseLayout>
 <script>
@@ -161,6 +173,31 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   [data-anime-season] :global(.season-more:hover) { border-color: var(--accent); color: var(--accent); }
   [data-anime-season] :global(.season-more[hidden]) { display: none; }
   [data-anime-season] :global(.season-grid:not(.is-expanded) .is-extra) { display: none; }
+
+  /* 成人向内容：默认隐藏；开启后封面模糊到不可辨认，只保留文字信息 */
+  .anime-tools { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .adult-toggle { display: inline-flex; align-items: center; gap: 7px; padding: 4px 9px 4px 5px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); font: 11px var(--font-mono); cursor: pointer; transition: border-color .2s, color .2s; }
+  .adult-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  .adult-toggle-track { position: relative; display: inline-block; width: 26px; height: 14px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 32%, transparent); transition: background .2s; }
+  .adult-toggle-knob { position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--surface); transition: transform .2s; }
+  .adult-toggle.is-on { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--accent); }
+  .adult-toggle.is-on .adult-toggle-track { background: color-mix(in srgb, var(--accent) 72%, transparent); }
+  .adult-toggle.is-on .adult-toggle-knob { transform: translateX(12px); }
+  .adult-note { margin: -4px 0 16px; padding: 8px 12px; border-left: 2px solid var(--accent); background: var(--soft); color: var(--muted); font-size: 12px; line-height: 1.6; }
+  .anime-note { margin: 26px 0 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.75; max-width: 74ch; }
+  .adult-gate { width: min(440px, calc(100% - 32px)); padding: 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); box-shadow: 0 40px 80px -40px rgba(0, 0, 0, .6); }
+  .adult-gate::backdrop { background: rgba(12, 16, 20, .55); backdrop-filter: blur(3px); }
+  .adult-gate h3 { margin: 0 0 12px; font-size: 18px; font-weight: 550; }
+  .adult-gate p { margin: 0 0 10px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+  .adult-gate .adult-gate-note { font-size: 12px; }
+  .adult-gate-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  .adult-gate-actions button { padding: 9px 16px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent); color: var(--button-ink); font: 12px var(--font-mono); cursor: pointer; }
+  .adult-gate-actions .ghost { background: transparent; border-color: var(--line); color: var(--muted); }
+  [data-anime-schedule] :global(.board-cover), [data-anime-schedule] :global(.air-cover), [data-anime-season] :global(.season-cover) { position: relative; }
+  [data-anime-schedule] :global(.is-adult .board-cover img), [data-anime-schedule] :global(.is-adult .air-cover img) { filter: blur(11px) saturate(.4) brightness(.92); transform: scale(1.25); }
+  [data-anime-season] :global(.is-adult .season-cover img) { filter: blur(22px) saturate(.4) brightness(.92); transform: scale(1.3); }
+  :global(.adult-badge) { position: absolute; left: 3px; bottom: 3px; z-index: 1; padding: 0 4px; border-radius: 3px; background: rgba(0, 0, 0, .76); color: #fff; font: 9px/1.6 var(--font-mono); letter-spacing: .04em; }
+  [data-anime-season] :global(.season-cover .adult-badge) { left: 6px; bottom: 6px; padding: 1px 6px; font-size: 10px; }
 
   /* 番剧：宽屏时间表 */
   [data-anime-schedule] :global(.week-tabs), [data-anime-schedule] :global(.air-list) { display: none; }
@@ -286,6 +323,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     .daily-viewer-head { flex-wrap: wrap; gap: 4px 12px; min-height: 0; }
     .daily-frame { margin-top: 10px; padding: 8px; min-height: 240px; }
     [data-anime-schedule] :global(.week-tabs) { gap: 4px; }
+    #anime .section-label { flex-wrap: wrap; row-gap: 10px; }
+    .anime-tools { width: 100%; justify-content: space-between; }
     [data-anime-schedule] :global(.week-tab) { padding: 8px 0; }
     [data-anime-schedule] :global(.week-tab-day) { font-size: 13px; }
     [data-anime-schedule] :global(.week-tab-count) { display: none; }

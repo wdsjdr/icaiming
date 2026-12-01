@@ -45,4 +45,4 @@ export interface Source {
   fetch(): Promise<RawItem[]>;
 }
 
-export interface TaskResult { task: string; ok: number; failed: number; skipped?: boolean }
+export interface TaskResult { task: string; ok: number; failed: number; skipped?: boolean; error?: string }

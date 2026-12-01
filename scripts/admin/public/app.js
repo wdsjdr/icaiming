@@ -639,7 +639,7 @@ const AGG_TASKS = [
   { id: 'saying', label: '一言池', desc: '补充一言池，免费。', writes: 'misc/saying.json', cost: 0 },
   { id: 'aa-models', label: 'AA 模型榜', desc: 'Artificial Analysis 免费接口，合并同一模型的推理等级，并带上能力标签。', writes: 'misc/aa-models.json', cost: 0 },
   { id: 'ai-capabilities', label: '模型能力', desc: '从 UAPI 模型目录补全输入/输出模态与能力标签；没有缺失或过期项时跳过。', writes: 'misc/ai-capabilities.json', cost: 2 },
-  { id: 'anilist-anime', label: '番剧排期', desc: 'AniList 本周播出表与本季新番，Bangumi 补中文名，免费。', writes: 'misc/anime/schedule.json、season.json', cost: 0 },
+  { id: 'anilist-anime', label: '番剧排期', desc: '读 AniSchedule 公开的 AniList 周表，生成本周播出表与本季新番，Bangumi 补中文名，免费。', writes: 'misc/anime/schedule.json、season.json', cost: 0 },
   { id: 'anime-images', label: '二次元图库', desc: '每天往图库加一张，池子最多 30 张，超出后淘汰最旧的，免费。', writes: 'misc/anime-images/', cost: 0 },
 ];
 
@@ -736,8 +736,11 @@ async function runAggregatorTask(task) {
   try {
     const result = await api('/api/aggregator/run', { json: { task } });
     if (result.ok) {
-      log.textContent = JSON.stringify(result.results, null, 2);
-      toast(`${task} 完成`);
+      const results = Array.isArray(result.results) ? result.results : [];
+      log.textContent = JSON.stringify(results, null, 2);
+      const failure = results.find((entry) => entry.error || (entry.failed > 0 && !entry.ok));
+      if (failure) toast(`${task} 失败：${failure.error || '见下方日志'}`, 'error');
+      else toast(`${task} 完成`);
     } else {
       log.textContent = result.error;
       toast(`${task} 失败：${result.error}`, 'error');

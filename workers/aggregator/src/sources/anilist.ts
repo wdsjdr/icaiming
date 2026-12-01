@@ -4,15 +4,21 @@ import type { Env } from '../types';
 
 export const SCHEDULE_KEY = 'misc/anime/schedule.json';
 export const SEASON_KEY = 'misc/anime/season.json';
-const ANILIST_URL = 'https://graphql.anilist.co';
-const USER_AGENT = 'site-aggregator/1.0';
+
+// AniList GraphQL answers 403 from Cloudflare egress, so the raw schedule is read from the public
+// AniSchedule mirror instead. jsDelivr first (it caches and is usually faster), GitHub raw second.
+export const FEED_URLS = [
+  'https://cdn.jsdelivr.net/gh/RockinChaos/AniSchedule@master/raw/sub-schedule.json',
+  'https://raw.githubusercontent.com/RockinChaos/AniSchedule/master/raw/sub-schedule.json',
+] as const;
+const USER_AGENT = 'ic-aiming-aggregator/1.0 (+https://github.com/wdsjdr/icaiming)';
+export const FEED_TIMEOUT_MS = 15000;
 
 const BEIJING_OFFSET_MS = 8 * 3600 * 1000;
 const DAY_MS = 86400000;
-// A week of Japanese TV is ~150 airings; four pages of 50 is plenty and keeps the slot cheap.
-export const MAX_SCHEDULE_PAGES = 4;
-export const SCHEDULE_PAGE_SIZE = 50;
-export const SEASON_PAGE_SIZE = 30;
+export const SCHEDULE_LIMIT = 400;
+export const SEASON_LIMIT = 60;
+
 // Bangumi lookups are one subrequest each; the cache means only new shows cost anything.
 export const MAX_BANGUMI_LOOKUPS = 12;
 // Anime data is refreshed daily, so an unresolved title is retried the next day (still capped).
@@ -20,21 +26,23 @@ export const BANGUMI_RETRY_DAYS = 1;
 
 export type AnimeSeason = 'WINTER' | 'SPRING' | 'SUMMER' | 'FALL';
 
-export interface AniListMedia {
+/** One row of the AniSchedule mirror (`raw/sub-schedule.json`). */
+export interface FeedMedia {
   id: number;
-  title?: { native?: string | null; romaji?: string | null } | null;
-  coverImage?: { large?: string | null; color?: string | null } | null;
-  episodes?: number | null;
-  isAdult?: boolean | null;
-  countryOfOrigin?: string | null;
-  siteUrl?: string | null;
-  startDate?: { year?: number | null; month?: number | null; day?: number | null } | null;
-  averageScore?: number | null;
+  idMal?: number | null;
+  title?: { romaji?: string | null; english?: string | null; native?: string | null } | null;
+  format?: string | null;
   genres?: string[] | null;
-  popularity?: number | null;
+  duration?: number | null;
+  episodes?: number | null;
+  seasonYear?: number | null;
+  coverImage?: { extraLarge?: string | null; medium?: string | null; color?: string | null } | null;
+  isAdult?: boolean | null;
+  airingSchedule?: { nodes?: FeedAiringNode[] | null } | null;
+  unaired?: boolean | null;
 }
 
-export interface AniListSchedule { airingAt: number; episode: number; media?: AniListMedia | null }
+export interface FeedAiringNode { episode?: number | null; airingAt?: number | null }
 
 export interface ScheduleItem {
   anilistId: number;
@@ -48,6 +56,7 @@ export interface ScheduleItem {
   cover: string;
   color?: string;
   siteUrl: string;
+  adult?: true;
 }
 
 export interface SeasonItem {
@@ -58,11 +67,11 @@ export interface SeasonItem {
   titleRomaji: string;
   cover: string;
   color?: string;
-  score?: number;
   genres: string[];
   episodes?: number;
-  popularity: number;
+  nextAiring?: number;
   siteUrl: string;
+  adult?: true;
 }
 
 /** Beijing week (Monday 00:00 → next Monday 00:00) as unix seconds; UTC+8 has no DST. */
@@ -81,134 +90,150 @@ export function beijingSeason(now: Date): { season: AnimeSeason; year: number } 
   return { season, year: beijing.getUTCFullYear() };
 }
 
-export function isoDate(date: AniListMedia['startDate']): string | null {
-  if (!date?.year) return null;
-  const month = String(date.month ?? 1).padStart(2, '0');
-  const day = String(date.day ?? 1).padStart(2, '0');
-  return `${date.year}-${month}-${day}`;
+const SEASON_INDEX: Record<AnimeSeason, number> = { WINTER: 0, SPRING: 1, SUMMER: 2, FALL: 3 };
+
+/** The current season as a Beijing-time window: [season start, next season start) in unix seconds. */
+export function seasonWindow(now: Date): { season: AnimeSeason; year: number; start: number; end: number } {
+  const { season, year } = beijingSeason(now);
+  const index = SEASON_INDEX[season];
+  const start = (Date.UTC(year, index * 3, 1) - BEIJING_OFFSET_MS) / 1000;
+  const end = (Date.UTC(year, index * 3 + 3, 1) - BEIJING_OFFSET_MS) / 1000;
+  return { season, year, start, end };
 }
 
-const titleOf = (media: AniListMedia, key: 'native' | 'romaji') => String(media.title?.[key] ?? '').trim();
-const siteOf = (media: AniListMedia) => media.siteUrl || `https://anilist.co/anime/${media.id}`;
+const nativeOf = (media: FeedMedia) => String(media.title?.native ?? '').trim();
+const romajiOf = (media: FeedMedia) => String(media.title?.romaji ?? '').trim();
+const coverOf = (media: FeedMedia) => String(media.coverImage?.extraLarge || media.coverImage?.medium || '').trim();
+const siteOf = (media: FeedMedia) => `https://anilist.co/anime/${media.id}`;
 
-export const isJapaneseAnime = (media: AniListMedia | null | undefined): boolean =>
-  Boolean(media) && media!.isAdult !== true && media!.countryOfOrigin === 'JP';
-
-const MEDIA_FIELDS = `
-  id
-  title { native romaji }
-  coverImage { large color }
-  episodes
-  isAdult
-  countryOfOrigin
-  siteUrl
-  startDate { year month day }
-`;
-
-const SCHEDULE_QUERY = `query ($page: Int, $perPage: Int, $from: Int, $to: Int) {
-  Page(page: $page, perPage: $perPage) {
-    pageInfo { hasNextPage }
-    airingSchedules(airingAt_greater: $from, airingAt_lesser: $to, sort: TIME) {
-      airingAt
-      episode
-      media { ${MEDIA_FIELDS} }
-    }
+/** Feeds give colours as `#rrggbb`, `rrggbb`, `#rgb` or `rgb(...)`; the site schema wants `#rrggbb`. */
+export function normalizeColor(raw: string | null | undefined): string | undefined {
+  const value = String(raw ?? '').trim();
+  const long = /^#?([0-9a-f]{6})$/i.exec(value);
+  if (long) return `#${long[1].toLowerCase()}`;
+  const short = /^#?([0-9a-f]{3})$/i.exec(value);
+  if (short) return `#${short[1].split('').map((char) => char + char).join('').toLowerCase()}`;
+  const rgb = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i.exec(value);
+  if (rgb) {
+    const parts = [rgb[1], rgb[2], rgb[3]].map((part) => Math.min(255, Number(part)));
+    return `#${parts.map((part) => part.toString(16).padStart(2, '0')).join('')}`;
   }
-}`;
-
-const SEASON_QUERY = `query ($page: Int, $perPage: Int, $season: MediaSeason, $seasonYear: Int) {
-  Page(page: $page, perPage: $perPage) {
-    pageInfo { hasNextPage }
-    media(type: ANIME, season: $season, seasonYear: $seasonYear, sort: POPULARITY_DESC, isAdult: false) {
-      ${MEDIA_FIELDS}
-      averageScore
-      genres
-      popularity
-    }
-  }
-}`;
-
-async function anilist<T>(query: string, variables: Record<string, unknown>, timeout = 15000): Promise<T> {
-  const response = await fetch(ANILIST_URL, {
-    method: 'POST',
-    headers: { 'User-Agent': USER_AGENT, 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ query, variables }),
-    signal: AbortSignal.timeout(timeout),
-  });
-  if (!response.ok) throw new Error(`AniList 返回 ${response.status}`);
-  const body = await response.json() as { data?: T; errors?: { message?: string }[] };
-  if (body.errors?.length) throw new Error(`AniList GraphQL：${body.errors[0]?.message ?? 'unknown'}`);
-  if (!body.data) throw new Error('AniList 未返回数据');
-  return body.data;
+  return undefined;
 }
 
-/** Keep the raw media rows around: the Bangumi lookup needs each show's native title and start date. */
-export async function fetchScheduleAiring(from: number, to: number): Promise<AniListSchedule[]> {
-  const rows: AniListSchedule[] = [];
-  for (let page = 1; page <= MAX_SCHEDULE_PAGES; page++) {
-    const data = await anilist<{ Page?: { pageInfo?: { hasNextPage?: boolean } | null; airingSchedules?: AniListSchedule[] } }>(
-      SCHEDULE_QUERY, { page, perPage: SCHEDULE_PAGE_SIZE, from, to },
-    );
-    const current = data.Page;
-    rows.push(...(current?.airingSchedules ?? []));
-    if (!current?.pageInfo?.hasNextPage) break;
+function airingNodes(media: FeedMedia): { episode: number; airingAt: number }[] {
+  const nodes = media.airingSchedule?.nodes;
+  if (!Array.isArray(nodes)) return [];
+  const rows: { episode: number; airingAt: number }[] = [];
+  for (const node of nodes) {
+    const episode = Number(node?.episode);
+    const airingAt = Number(node?.airingAt);
+    if (!Number.isFinite(episode) || !Number.isFinite(airingAt)) continue;
+    rows.push({ episode, airingAt });
   }
   return rows;
 }
 
-export async function fetchSeasonMedia(season: AnimeSeason, year: number): Promise<AniListMedia[]> {
-  const data = await anilist<{ Page?: { media?: AniListMedia[] } }>(SEASON_QUERY, {
-    page: 1, perPage: SEASON_PAGE_SIZE, season, seasonYear: year,
-  });
-  return data.Page?.media ?? [];
-}
-
-export function mapSchedule(rows: AniListSchedule[], limit = 400): ScheduleItem[] {
+/**
+ * Every airing inside the Beijing week, one row per episode. The mirror carries TV, ONA, short and
+ * long-running shows alike, and Chinese donghua is wanted too, so `format`/origin are not filtered;
+ * only adult flag (recorded, not dropped) and a missing native title/cover disqualify a row.
+ */
+export function mapSchedule(media: FeedMedia[], weekStart: number, weekEnd: number, limit = SCHEDULE_LIMIT): ScheduleItem[] {
+  const seen = new Set<string>();
   const items: ScheduleItem[] = [];
-  for (const row of rows) {
-    const media = row.media;
-    if (!isJapaneseAnime(media) || !media) continue;
-    const titleNative = titleOf(media, 'native') || titleOf(media, 'romaji');
-    const cover = String(media.coverImage?.large ?? '').trim();
+  for (const entry of media) {
+    const titleNative = nativeOf(entry);
+    const cover = coverOf(entry);
     if (!titleNative || !cover) continue;
-    const item: ScheduleItem = {
-      anilistId: media.id,
-      titleNative,
-      titleRomaji: titleOf(media, 'romaji'),
-      episode: Number(row.episode) || 0,
-      airingAt: Number(row.airingAt) || 0,
-      cover,
-      siteUrl: siteOf(media),
-    };
-    if (media.episodes != null) item.totalEpisodes = media.episodes;
-    if (media.coverImage?.color) item.color = media.coverImage.color;
-    items.push(item);
+    for (const node of airingNodes(entry)) {
+      if (node.episode <= 0 || node.airingAt < weekStart || node.airingAt >= weekEnd) continue;
+      const key = `${entry.id}-${node.episode}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const item: ScheduleItem = {
+        anilistId: entry.id,
+        titleNative,
+        titleRomaji: romajiOf(entry) || titleNative,
+        episode: node.episode,
+        airingAt: node.airingAt,
+        cover,
+        siteUrl: siteOf(entry),
+      };
+      if (entry.episodes != null && entry.episodes > 0) item.totalEpisodes = entry.episodes;
+      const color = normalizeColor(entry.coverImage?.color);
+      if (color) item.color = color;
+      if (entry.isAdult === true) item.adult = true;
+      items.push(item);
+    }
   }
   return items.sort((a, b) => a.airingAt - b.airingAt).slice(0, Math.max(1, limit));
 }
 
-export function mapSeason(rows: AniListMedia[]): SeasonItem[] {
+/**
+ * Shows whose first airing falls inside the current season window — a stand-in for "premiered this
+ * season", since the mirror has no season field. No score or popularity exists upstream, so none is
+ * invented; `nextAiring` is what the site sorts and displays instead.
+ */
+export function mapSeason(media: FeedMedia[], now: Date, limit = SEASON_LIMIT): SeasonItem[] {
+  const { start, end } = seasonWindow(now);
+  const nowSeconds = Math.floor(now.getTime() / 1000);
   const items: SeasonItem[] = [];
-  for (const media of rows) {
-    if (!isJapaneseAnime(media)) continue;
-    const titleNative = titleOf(media, 'native') || titleOf(media, 'romaji');
-    const cover = String(media.coverImage?.large ?? '').trim();
+  for (const entry of media) {
+    const titleNative = nativeOf(entry);
+    const cover = coverOf(entry);
     if (!titleNative || !cover) continue;
+    const nodes = airingNodes(entry);
+    if (!nodes.length) continue;
+    const airings = nodes.map((node) => node.airingAt);
+    const first = Math.min(...airings);
+    if (first < start || first >= end) continue;
+    const upcoming = airings.filter((airingAt) => airingAt >= nowSeconds);
     const item: SeasonItem = {
-      anilistId: media.id,
+      anilistId: entry.id,
       titleNative,
-      titleRomaji: titleOf(media, 'romaji'),
+      titleRomaji: romajiOf(entry) || titleNative,
       cover,
-      genres: Array.isArray(media.genres) ? media.genres.filter((genre) => typeof genre === 'string') : [],
-      popularity: Number(media.popularity) || 0,
-      siteUrl: siteOf(media),
+      genres: Array.isArray(entry.genres) ? entry.genres.filter((genre) => typeof genre === 'string' && genre.trim()) : [],
+      siteUrl: siteOf(entry),
     };
-    if (media.averageScore != null) item.score = media.averageScore;
-    if (media.episodes != null) item.episodes = media.episodes;
-    if (media.coverImage?.color) item.color = media.coverImage.color;
+    if (upcoming.length) item.nextAiring = Math.min(...upcoming);
+    if (entry.episodes != null && entry.episodes > 0) item.episodes = entry.episodes;
+    const color = normalizeColor(entry.coverImage?.color);
+    if (color) item.color = color;
+    if (entry.isAdult === true) item.adult = true;
     items.push(item);
   }
-  return items;
+  return items
+    .sort((a, b) => (a.nextAiring ?? Number.MAX_SAFE_INTEGER) - (b.nextAiring ?? Number.MAX_SAFE_INTEGER))
+    .slice(0, Math.max(1, limit));
+}
+
+/** First mirror that answers with a JSON array wins; a non-2xx, timeout or parse error falls through. */
+export async function fetchFeed(timeout = FEED_TIMEOUT_MS): Promise<FeedMedia[]> {
+  let lastError: unknown = null;
+  for (const url of FEED_URLS) {
+    try {
+      const response = await fetch(url, {
+        headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+        signal: AbortSignal.timeout(timeout),
+      });
+      if (!response.ok) {
+        lastError = new Error(`动漫日程源 ${url} 返回 ${response.status}`);
+        continue;
+      }
+      const body = await response.json() as unknown;
+      const list = Array.isArray(body) ? body : (body as { media?: unknown } | null)?.media;
+      if (!Array.isArray(list)) {
+        lastError = new Error(`动漫日程源 ${url} 不是数组`);
+        continue;
+      }
+      return list.filter((entry): entry is FeedMedia => Boolean(entry) && typeof (entry as FeedMedia).id === 'number');
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('动漫日程源不可用');
 }
 
 function mappingStale(checkedAt: string | undefined, now: number): boolean {
@@ -220,21 +245,22 @@ function mappingStale(checkedAt: string | undefined, now: number): boolean {
 export interface AnimeSyncResult { schedule: number; season: number; lookups: number; failed: number }
 
 /**
- * Airing schedule for the Beijing week plus the current season's popular shows, both with Bangumi
+ * Airing schedule for the Beijing week plus the current season's premieres, both with Bangumi
  * ids/Chinese titles when a confident match exists.
  */
 export async function syncAnime(env: Env, now = new Date()): Promise<AnimeSyncResult> {
+  const feed = await fetchFeed();
   const { start, end } = beijingWeekRange(now);
-  const scheduleRows = await fetchScheduleAiring(start, end);
+  const scheduleItems = mapSchedule(feed, start, end);
+  const seasonItems = mapSeason(feed, now);
   const { season, year } = beijingSeason(now);
-  const seasonRows = await fetchSeasonMedia(season, year);
 
-  const scheduleItems = mapSchedule(scheduleRows);
-  const seasonItems = mapSeason(seasonRows);
-
-  const mediaById = new Map<number, AniListMedia>();
-  for (const row of scheduleRows) if (row.media) mediaById.set(row.media.id, row.media);
-  for (const media of seasonRows) mediaById.set(media.id, media);
+  // Only shows that made it into a file need a Chinese title; adult entries are skipped entirely.
+  const wanted = new Set<number>();
+  for (const item of scheduleItems) wanted.add(item.anilistId);
+  for (const item of seasonItems) wanted.add(item.anilistId);
+  const mediaById = new Map<number, FeedMedia>();
+  for (const entry of feed) if (wanted.has(entry.id) && entry.isAdult !== true) mediaById.set(entry.id, entry);
 
   const map = (await readExisting<BangumiMap>(env, BANGUMI_MAP_KEY)) ?? {};
   let lookups = 0;
@@ -245,12 +271,12 @@ export async function syncAnime(env: Env, now = new Date()): Promise<AnimeSyncRe
     const key = String(id);
     const known = map[key];
     if (known && !(known.bgmId === null && mappingStale(known.checkedAt, now.getTime()))) continue;
-    const titles = [titleOf(media, 'native'), titleOf(media, 'romaji')].filter(Boolean);
+    const titles = [nativeOf(media), romajiOf(media)].filter(Boolean);
     if (!titles.length) continue;
     lookups++;
     try {
       const subjects = await searchBangumi(titles[0]);
-      const match = pickBangumiMatch(subjects, titles, isoDate(media.startDate));
+      const match = pickBangumiMatch(subjects, titles);
       map[key] = { bgmId: match?.id ?? null, nameCn: match?.name_cn?.trim() || null, checkedAt: now.toISOString() };
       dirty = true;
     } catch (error) {

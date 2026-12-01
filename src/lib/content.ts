@@ -166,6 +166,8 @@ const animeTitle = z.object({
   cover: animeCover,
   color: animeColor.optional(),
   siteUrl: webLink,
+  // 成人向条目默认在前端隐藏，只在用户主动开启后显示，封面一律做模糊处理。
+  adult: z.boolean().optional(),
 });
 export const animeScheduleItemSchema = animeTitle.extend({
   episode: z.number().int().nonnegative(),
@@ -182,7 +184,9 @@ export const animeSeasonItemSchema = animeTitle.extend({
   score: z.number().min(0).max(100).optional(),
   genres: z.array(z.string().min(1)).default([]),
   episodes: z.number().int().nonnegative().optional(),
-  popularity: z.number().int().nonnegative(),
+  popularity: z.number().int().nonnegative().optional(),
+  // 公开聚合源没有评分/热度，改用下一次播出时间排序与展示。
+  nextAiring: z.number().int().nonnegative().optional(),
 });
 export const animeSeasonSchema = z.object({
   updatedAt: z.string().nullable().default(null),
