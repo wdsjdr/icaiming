@@ -636,6 +636,7 @@ const AGG_TASKS = [
   { id: 'hotboard', label: '热榜（5 平台）', desc: '微博、知乎、B 站、抖音、掘金热榜。', writes: 'misc/hotboard/*', cost: 5 },
   { id: 'daily-news', label: '每日新闻图', desc: '当日图片已存在则跳过；缺失时才抓取。', writes: 'misc/daily-news/<日期>.jpg', cost: 1 },
   { id: 'epic', label: 'Epic 限时免费', desc: '本周限免游戏与封面。', writes: 'misc/epic-free.json', cost: 1 },
+  { id: 'steam-deals', label: 'Steam 特惠', desc: '读 Steam 商店的精选折扣（人民币），封面、原价、折后价与截止时间，免费。', writes: 'misc/steam-deals.json', cost: 0 },
   { id: 'saying', label: '一言池', desc: '补充一言池，免费。', writes: 'misc/saying.json', cost: 0 },
   { id: 'aa-models', label: 'AA 模型榜', desc: 'Artificial Analysis 免费接口，合并同一模型的推理等级，并带上能力标签。', writes: 'misc/aa-models.json', cost: 0 },
   { id: 'ai-capabilities', label: '模型能力', desc: '从 UAPI 模型目录补全输入/输出模态与能力标签；没有缺失或过期项时跳过。', writes: 'misc/ai-capabilities.json', cost: 2 },
@@ -645,7 +646,7 @@ const AGG_TASKS = [
 
 // Cloudflare Cron 用 UTC；第二列换算成北京时间，方便对照。
 const AGG_CRONS = [
-  ['0 */6 * * *', '每 6 小时', ['rankings', 'hotboard']],
+  ['0 */6 * * *', '每 6 小时', ['rankings', 'hotboard', 'steam-deals']],
   ['0 1 * * *', '每天 09:00', ['epic', 'aa-models', 'ai-capabilities']],
   ['30 1 * * *', '每天 09:30', ['saying', 'anilist-anime']],
   ['0 14 * * *', '每天 22:00', ['daily-news']],

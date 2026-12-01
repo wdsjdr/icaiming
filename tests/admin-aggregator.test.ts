@@ -9,9 +9,9 @@ import {
 import { contentRoot, prepareContent } from '../scripts/content';
 import { schedule } from '../workers/aggregator/src/index';
 
-test('only the nine manual tasks are accepted', () => {
+test('only the ten manual tasks are accepted', () => {
   assert.deepEqual([...AGGREGATOR_TASKS], [
-    'rankings', 'hotboard', 'daily-news', 'epic', 'saying', 'aa-models',
+    'rankings', 'hotboard', 'daily-news', 'epic', 'steam-deals', 'saying', 'aa-models',
     'ai-capabilities', 'anime-images', 'anilist-anime',
   ]);
   for (const task of AGGREGATOR_TASKS) assert.equal(isAggregatorTask(task), true);

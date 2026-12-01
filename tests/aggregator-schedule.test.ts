@@ -50,14 +50,14 @@ test('wrangler.toml cron triggers match the schedule map exactly', () => {
 
 test('each cron runs the intended tasks and every task is reachable by name', () => {
   const names = (cron: string) => schedule.get(cron)!.map((task) => task.name);
-  assert.deepEqual(names('0 */6 * * *'), ['runRankings', 'runHotboard']);
+  assert.deepEqual(names('0 */6 * * *'), ['runRankings', 'runHotboard', 'runSteamDeals']);
   assert.deepEqual(names('0 1 * * *'), ['runEpic', 'runAaModels', 'runCapabilities']);
   assert.deepEqual(names('30 1 * * *'), ['runSaying', 'runAnilistAnime']);
   assert.deepEqual(names('0 14 * * *'), ['runDailyNews']);
   assert.deepEqual(names('30 15 * * *'), ['runDailyNews', 'runAnimeImages']);
   assert.deepEqual([...tasksByName.keys()].sort(), [
     'aa-models', 'ai-capabilities', 'anilist-anime', 'anime-images',
-    'daily-news', 'epic', 'hotboard', 'rankings', 'saying',
+    'daily-news', 'epic', 'hotboard', 'rankings', 'saying', 'steam-deals',
   ]);
 });
 
@@ -98,7 +98,7 @@ test('/run requires a task parameter and an allowed name', async () => {
   const env = makeEnv();
   const missing = await worker.fetch(runRequest('', { headers: bearer }), env);
   assert.equal(missing.status, 400);
-  assert.match(await missing.text(), /rankings, hotboard, daily-news, epic, aa-models, saying, ai-capabilities, anime-images, anilist-anime/);
+  assert.match(await missing.text(), /rankings, hotboard, daily-news, epic, steam-deals, aa-models, saying, ai-capabilities, anime-images, anilist-anime/);
   assert.equal((await worker.fetch(runRequest('?task=all', { headers: bearer }), env)).status, 400);
   assert.equal((await worker.fetch(runRequest('?task=constructor', { headers: bearer }), env)).status, 400);
   assert.equal((await worker.fetch(runRequest('?task=', { headers: bearer }), env)).status, 400);

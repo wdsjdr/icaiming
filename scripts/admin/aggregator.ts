@@ -2,7 +2,7 @@
 // so the behaviour can be unit-tested without starting the admin server.
 
 export const AGGREGATOR_TASKS = [
-  'rankings', 'hotboard', 'daily-news', 'epic', 'saying', 'aa-models',
+  'rankings', 'hotboard', 'daily-news', 'epic', 'steam-deals', 'saying', 'aa-models',
   'ai-capabilities', 'anime-images', 'anilist-anime',
 ] as const;
 export type AggregatorTask = (typeof AGGREGATOR_TASKS)[number];

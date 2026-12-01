@@ -1,5 +1,5 @@
 import {
-  runAaModels, runAnilistAnime, runAnimeImages, runCapabilities, runDailyNews, runEpic, runHotboard, runRankings, runSaying,
+  runAaModels, runAnilistAnime, runAnimeImages, runCapabilities, runDailyNews, runEpic, runHotboard, runRankings, runSaying, runSteamDeals,
 } from './tasks';
 import type { Env, TaskResult } from './types';
 
@@ -9,13 +9,13 @@ export type Task = (env: Env) => Promise<TaskResult>;
 // (enforced by tests/aggregator-schedule.test.ts). Times are UTC.
 //
 // Subrequest budget per invocation (the free plan caps at 50). Rough counts:
-//   0 */6   rankings (1) + hotboard (5 platforms + index)            ≈ 15
+//   0 */6   rankings (1) + hotboard (5 platforms + index) + steam (1)  ≈ 16
 //   0 1     epic (1) + aa-models (2-3) + ai-capabilities (≤5)        ≈ 9
 //   30 1    saying (15-18) + anilist-anime (pages + ≤12 Bangumi)     ≈ 38
 //   0 14    daily-news (1 head; up to ~20 on the retry path)         ≈ 2-20
 //   30 15   daily-news (usually a no-op) + anime-images (≤34)        ≈ 3-36
 export const schedule = new Map<string, Task[]>([
-  ['0 */6 * * *', [runRankings, runHotboard]],
+  ['0 */6 * * *', [runRankings, runHotboard, runSteamDeals]],
   ['0 1 * * *', [runEpic, runAaModels, runCapabilities]],
   ['30 1 * * *', [runSaying, runAnilistAnime]],
   ['0 14 * * *', [runDailyNews]], // 22:00 Beijing: earlier calls get yesterday's image from upstream
@@ -28,6 +28,7 @@ export const tasksByName = new Map<string, Task>([
   ['hotboard', runHotboard],
   ['daily-news', runDailyNews],
   ['epic', runEpic],
+  ['steam-deals', runSteamDeals],
   ['aa-models', runAaModels],
   ['saying', runSaying],
   ['ai-capabilities', runCapabilities],
