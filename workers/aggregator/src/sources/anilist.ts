@@ -17,6 +17,8 @@ export const FEED_TIMEOUT_MS = 15000;
 const BEIJING_OFFSET_MS = 8 * 3600 * 1000;
 const DAY_MS = 86400000;
 export const SCHEDULE_LIMIT = 400;
+/** Extra hours past Sunday midnight kept in the file so Monday's early airings survive the rollover. */
+export const SCHEDULE_CARRY_SECONDS = 24 * 3600;
 export const SEASON_LIMIT = 60;
 
 // Bangumi lookups are one subrequest each; the cache means only new shows cost anything.
@@ -137,9 +139,10 @@ function airingNodes(media: FeedMedia): { episode: number; airingAt: number }[] 
 /**
  * Every airing inside the Beijing week, one row per episode. The mirror carries TV, ONA, short and
  * long-running shows alike, and Chinese donghua is wanted too, so `format`/origin are not filtered;
- * only adult flag (recorded, not dropped) and a missing native title/cover disqualify a row.
+ * only adult flag (recorded, not dropped) and a missing native title/cover disqualify a row. `grace`
+ * widens the window past Sunday midnight so the next Monday's early airings can be carried over.
  */
-export function mapSchedule(media: FeedMedia[], weekStart: number, weekEnd: number, limit = SCHEDULE_LIMIT): ScheduleItem[] {
+export function mapSchedule(media: FeedMedia[], weekStart: number, weekEnd: number, limit = SCHEDULE_LIMIT, grace = 0): ScheduleItem[] {
   const seen = new Set<string>();
   const items: ScheduleItem[] = [];
   for (const entry of media) {
@@ -147,7 +150,7 @@ export function mapSchedule(media: FeedMedia[], weekStart: number, weekEnd: numb
     const cover = coverOf(entry);
     if (!titleNative || !cover) continue;
     for (const node of airingNodes(entry)) {
-      if (node.episode <= 0 || node.airingAt < weekStart || node.airingAt >= weekEnd) continue;
+      if (node.episode <= 0 || node.airingAt < weekStart || node.airingAt >= weekEnd + grace) continue;
       const key = `${entry.id}-${node.episode}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -168,6 +171,31 @@ export function mapSchedule(media: FeedMedia[], weekStart: number, weekEnd: numb
     }
   }
   return items.sort((a, b) => a.airingAt - b.airingAt).slice(0, Math.max(1, limit));
+}
+
+const episodeKey = (item: ScheduleItem) => `${item.anilistId}-${item.episode}`;
+
+/**
+ * The feed only lists upcoming airings, so a row disappears the moment it has aired. Merge the
+ * previous file back in (fresh rows win) to keep the days that already passed this week; rows
+ * outside the displayed week are dropped so carry-over extras never leak into the board.
+ */
+export function mergeSchedule(
+  fresh: ScheduleItem[],
+  previous: ScheduleItem[] | undefined,
+  weekStart: number,
+  weekEnd: number,
+): ScheduleItem[] {
+  const seen = new Set(fresh.map(episodeKey));
+  const merged = [...fresh];
+  for (const item of previous ?? []) {
+    if (!item || !Number.isFinite(item.airingAt) || item.airingAt < weekStart || item.airingAt >= weekEnd) continue;
+    const key = episodeKey(item);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(item);
+  }
+  return merged.sort((a, b) => a.airingAt - b.airingAt);
 }
 
 /**
@@ -251,7 +279,9 @@ export interface AnimeSyncResult { schedule: number; season: number; lookups: nu
 export async function syncAnime(env: Env, now = new Date()): Promise<AnimeSyncResult> {
   const feed = await fetchFeed();
   const { start, end } = beijingWeekRange(now);
-  const scheduleItems = mapSchedule(feed, start, end);
+  const fresh = mapSchedule(feed, start, end, SCHEDULE_LIMIT, SCHEDULE_CARRY_SECONDS);
+  const previous = await readExisting<{ items?: ScheduleItem[] }>(env, SCHEDULE_KEY);
+  const scheduleItems = mergeSchedule(fresh, previous?.items, start, end);
   const seasonItems = mapSeason(feed, now);
   const { season, year } = beijingSeason(now);
 

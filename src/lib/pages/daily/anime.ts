@@ -62,7 +62,12 @@ export async function animeSchedule() {
     const weekStart = Date.parse(data.weekStart);
     const weekEnd = Date.parse(data.weekEnd);
     const days: AnimeScheduleItem[][] = WEEKDAYS.map(() => []);
-    for (const item of [...data.items].sort((a, b) => a.airingAt - b.airingAt)) days[beijingParts(item.airingAt * 1000).weekday].push(item);
+    // The file carries a day of next-week rows for the Monday rollover; show only the named week.
+    for (const item of [...data.items].sort((a, b) => a.airingAt - b.airingAt)) {
+      const airing = item.airingAt * 1000;
+      if (airing < weekStart || airing >= weekEnd) continue;
+      days[beijingParts(airing).weekday].push(item);
+    }
     // The file is refreshed once a day; early Monday it can still describe last week.
     const stale = Date.now() >= weekEnd;
     if (meta) meta.textContent = [stale ? '上周放送表 · 等待更新' : '北京时间', data.updatedAt ? `更新于 ${formatTime(data.updatedAt)}` : ''].filter(Boolean).join(' · ');

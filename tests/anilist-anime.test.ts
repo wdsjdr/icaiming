@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BANGUMI_RETRY_DAYS, FEED_URLS, MAX_BANGUMI_LOOKUPS, SCHEDULE_KEY, SEASON_KEY, beijingSeason, beijingWeekRange,
-  mapSchedule, mapSeason, normalizeColor, seasonWindow, syncAnime,
+  BANGUMI_RETRY_DAYS, FEED_URLS, MAX_BANGUMI_LOOKUPS, SCHEDULE_CARRY_SECONDS, SCHEDULE_KEY, SEASON_KEY, beijingSeason, beijingWeekRange,
+  mapSchedule, mapSeason, mergeSchedule, normalizeColor, seasonWindow, syncAnime,
   type FeedMedia,
 } from '../workers/aggregator/src/sources/anilist';
 import { BANGUMI_MAP_KEY, normalizeTitle, pickBangumiMatch, type BangumiMap } from '../workers/aggregator/src/sources/bangumi';
@@ -221,6 +221,49 @@ test('syncAnime writes the week schedule with Bangumi ids and Chinese titles', a
   assert.equal(map['102'].bgmId, null);
   assert.ok(puts.includes(SCHEDULE_KEY));
   assert.ok(puts.includes(BANGUMI_MAP_KEY));
+});
+
+test('the schedule window can carry the next Monday so the rollover keeps its early airings', () => {
+  const monday = WEEK_START + 7 * 86400 + 1800;
+  const feed = [feedMedia({ id: 301, airingSchedule: { nodes: [aired(1, monday)] } })];
+  assert.equal(mapSchedule(feed, WEEK_START, WEEK_START + 7 * 86400).length, 0);
+  assert.equal(mapSchedule(feed, WEEK_START, WEEK_START + 7 * 86400, 400, SCHEDULE_CARRY_SECONDS).length, 1);
+});
+
+test('mergeSchedule keeps aired rows from the previous file, fresh rows win', () => {
+  const row = (anilistId: number, episode: number, airingAt: number, titleNative: string) =>
+    ({ anilistId, titleNative, titleRomaji: titleNative, episode, airingAt, cover: `${titleNative}.jpg`, siteUrl: `https://anilist.co/anime/${anilistId}` });
+  const weekEnd = WEEK_START + 7 * 86400;
+  const merged = mergeSchedule(
+    [row(1, 1, WEEK_START + 3 * 86400, 'fresh')],
+    [
+      row(9, 2, WEEK_START + 3600, 'monday'),
+      row(1, 1, WEEK_START + 3 * 86400, 'stale'),
+      row(8, 1, weekEnd + 3600, 'next-week'),
+    ],
+    WEEK_START,
+    weekEnd,
+  );
+  assert.deepEqual(merged.map((item) => `${item.anilistId}-${item.episode}`), ['9-2', '1-1']);
+  assert.equal(merged[1].titleNative, 'fresh');
+});
+
+test('syncAnime keeps the days that already aired when the feed moves on', async () => {
+  const previous = {
+    weekStart: '2026-11-29T16:00:00.000Z',
+    weekEnd: '2026-12-06T16:00:00.000Z',
+    items: [{
+      anilistId: 500, titleNative: '先週の番組', titleRomaji: 'Last Monday', episode: 3,
+      airingAt: WEEK_START + 3600, cover: 'https://img.example/500.jpg', siteUrl: 'https://anilist.co/anime/500',
+    }],
+  };
+  const { fake, store } = bucket({ [SCHEDULE_KEY]: previous });
+  const feed = [feedMedia({ id: 101, airingSchedule: { nodes: [aired(1, WEEK_START + 3 * 86400)] } })];
+  const { result } = await withFetch({ jsdelivr: asResponse(feed), bangumi: () => [] }, () => syncAnime(env(fake), NOW));
+
+  assert.equal(result.schedule, 2);
+  const file = store.get(SCHEDULE_KEY) as { items: { anilistId: number; episode: number }[] };
+  assert.deepEqual(file.items.map((item) => `${item.anilistId}-${item.episode}`), ['500-3', '101-1']);
 });
 
 test('an empty feed keeps the previous files and reports the task as a failure', async () => {
