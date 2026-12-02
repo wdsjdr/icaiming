@@ -306,9 +306,10 @@ test('a JS object wrapped in `media` is accepted, a non-array body is not', asyn
 });
 
 test('Bangumi lookups are capped per run, cached ids are reused and adult shows are skipped', async () => {
-  const feed = Array.from({ length: 20 }, (_, index) => feedMedia({
+  const total = MAX_BANGUMI_LOOKUPS + 6;
+  const feed = Array.from({ length: total + 1 }, (_, index) => feedMedia({
     id: 500 + index,
-    isAdult: index === 19,
+    isAdult: index === total,
     airingSchedule: { nodes: [aired(1, WEEK_START + index * 60)] },
   }));
   const { fake, store } = bucket();
@@ -320,12 +321,12 @@ test('Bangumi lookups are capped per run, cached ids are reused and adult shows 
   assert.equal(first.result.lookups, MAX_BANGUMI_LOOKUPS);
   const map = store.get(BANGUMI_MAP_KEY) as BangumiMap;
   assert.equal(Object.keys(map).length, MAX_BANGUMI_LOOKUPS);
-  assert.equal(map['519'], undefined, 'the capped-out adult show is never looked up');
+  assert.equal(map[String(500 + total)], undefined, 'the capped-out adult show is never looked up');
 
   // Second run the same day: only the shows the cap left over are looked up (the adult one never is).
   const second = await withFetch({ jsdelivr: asResponse(feed), bangumi: () => [] },
     () => syncAnime(env(fake), new Date('2026-12-02T04:00:00.000Z')));
-  assert.equal(second.calls.filter((call) => call.url.includes('api.bgm.tv')).length, 19 - MAX_BANGUMI_LOOKUPS);
+  assert.equal(second.calls.filter((call) => call.url.includes('api.bgm.tv')).length, total - MAX_BANGUMI_LOOKUPS);
 
   // Third run: every id is cached and fresh (under a day), so no lookup at all.
   const third = await withFetch({ jsdelivr: asResponse(feed), bangumi: () => [] },

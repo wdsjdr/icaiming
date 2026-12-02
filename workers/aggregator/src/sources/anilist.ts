@@ -22,7 +22,10 @@ export const SCHEDULE_CARRY_SECONDS = 24 * 3600;
 export const SEASON_LIMIT = 60;
 
 // Bangumi lookups are one subrequest each; the cache means only new shows cost anything.
-export const MAX_BANGUMI_LOOKUPS = 12;
+// A first sync has ~150 titles to resolve, so the cap is high enough to fill a season in a few runs
+// while still keeping the request rate below what api.bgm.tv tolerates.
+export const MAX_BANGUMI_LOOKUPS = 24;
+export const BANGUMI_LOOKUP_DELAY_MS = 500;
 // Anime data is refreshed daily, so an unresolved title is retried the next day (still capped).
 export const BANGUMI_RETRY_DAYS = 1;
 
@@ -313,7 +316,7 @@ export async function syncAnime(env: Env, now = new Date()): Promise<AnimeSyncRe
       failed++;
       console.error('[anime:bangumi]', error);
     }
-    if (lookups < MAX_BANGUMI_LOOKUPS) await sleep(250);
+    if (lookups < MAX_BANGUMI_LOOKUPS) await sleep(BANGUMI_LOOKUP_DELAY_MS);
   }
   if (dirty) await env.CONTENT_BUCKET.put(BANGUMI_MAP_KEY, JSON.stringify(map, null, 2), { httpMetadata: jsonMeta });
 
