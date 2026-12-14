@@ -159,7 +159,7 @@ export async function animeSchedule() {
     onAdultChange(render);
     // Countdowns are minute-grained; refresh only while the page is visible.
     window.setInterval(() => { if (document.visibilityState === 'visible') render(); }, 60000);
-  } catch { recover(root, animeSchedule); }
+  } catch (error) { recover(root, animeSchedule, error); }
 }
 
 export async function animeSeason() {
@@ -202,5 +202,5 @@ export async function animeSeason() {
     };
     root.replaceChildren(grid, more); render();
     onAdultChange(render);
-  } catch { recover(root, animeSeason); }
+  } catch (error) { recover(root, animeSeason, error); }
 }

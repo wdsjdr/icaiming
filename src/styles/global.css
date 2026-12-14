@@ -44,6 +44,7 @@ h1, h2, h3 { line-height: 1.2; }
 .empty-state { padding: 40px 24px; border: 1px dashed var(--line); color: var(--muted); border-radius: var(--radius); }
 .error-state { color: var(--ink); padding: 25px; border: 1px dashed var(--accent); }
 .error-state button { display: block; margin-top: 14px; padding: 8px 18px; border-radius: var(--radius); }
+.error-state .error-detail { margin-top: 12px; font: 11px var(--font-mono); color: var(--muted); }
 .skip-link { position: fixed; top: -100px; left: 20px; z-index: 99; padding: 12px; background: var(--ink); color: var(--bg); }
 .skip-link:focus { top: 12px; }
 .post-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }

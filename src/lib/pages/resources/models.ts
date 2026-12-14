@@ -544,5 +544,5 @@ export async function aaModels() {
     render();
     const wanted = new URLSearchParams(location.search).get('model');
     if (wanted) { const match = data.items.find((item) => item.baseKey === wanted); if (match) open(match, false); }
-  } catch { recover(board, aaModels); }
+  } catch (error) { recover(board, aaModels, error); }
 }

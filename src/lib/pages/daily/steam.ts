@@ -97,5 +97,5 @@ export async function steamDeals() {
     query.addEventListener('input', () => { q = query.value.trim().toLocaleLowerCase(); page = 1; render(); });
     sort.addEventListener('change', () => { page = 1; render(); });
     target.replaceChildren(toolbar, chips, grid, summary); render();
-  } catch { recover(target, steamDeals); }
+  } catch (error) { recover(target, steamDeals, error); }
 }

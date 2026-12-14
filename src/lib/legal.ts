@@ -14,7 +14,7 @@ export interface LegalDocument { slug: LegalSlug; code: string; title: LegalText
 
 export const LEGAL = {
   effective: '2026-10-13',
-  updated: '2026-10-21',
+  updated: '2026-12-14',
   email: '3043927908@qq.com',
   site: 'https://www.icaiming.cn',
   copyrightStart: 2026,
@@ -139,8 +139,8 @@ const terms = build('terms', 'A',
         '“聚焦练习”等小游戏的成绩及您的外观偏好仅保存在您的浏览器本地，本站服务器不接收、不保存。',
         'Scores from mini-games such as the Focus Drill, and your appearance preferences, are stored only in your browser; the Site’s servers neither receive nor keep them.'),
       clause(
-        '本站目前不提供邮件订阅，也不收集邮箱地址。如未来上线订阅功能，将遵循自愿原则，每封邮件均附退订方式，相关个人信息处理规则将在上线前写入《隐私政策》并在本站公告。',
-        'The Site does not currently offer email subscriptions or collect email addresses. If a subscription feature is introduced, it will be voluntary, every email will include a way to unsubscribe, and the related personal-information rules will be added to the Privacy Policy and announced on the Site before launch.'),
+        '本站目前不提供邮件订阅，也不会将您主动提交的邮箱地址用于订阅或营销。如未来上线订阅功能，将遵循自愿原则，每封邮件均附退订方式，相关个人信息处理规则将在上线前写入《隐私政策》并在本站公告。',
+        'The Site does not currently offer email subscriptions, and any email address you submit is never used for subscriptions or marketing. If a subscription feature is introduced, it will be voluntary, every email will include a way to unsubscribe, and the related personal-information rules will be added to the Privacy Policy and announced on the Site before launch.'),
       clause(
         '订阅功能上线后，请勿使用他人邮箱地址订阅。因使用未经授权的邮箱地址订阅所引发的纠纷，由订阅者自行承担相应责任。',
         'Once subscriptions are available, do not subscribe with someone else’s email address. Any dispute arising from subscribing with an unauthorized email address is the subscriber’s own responsibility.'),
@@ -261,14 +261,17 @@ const privacy = build('privacy', 'B',
         '**电子邮件往来**：如您主动发送电子邮件联系我们，我们会获得您的邮箱地址及您在邮件中提供的信息，仅用于回复和处理您的请求。',
         '**Email correspondence**: if you choose to email us, we receive your email address and whatever information you include in the message, which we use only to reply to and handle your request.'),
       clause(
+        '**联系表单**：如您通过本站「联系」表单留言，我们会获得您填写的称呼、邮箱地址和留言内容。该内容经邮件服务商 Resend 以电子邮件形式送达运营者邮箱，仅用于回复本次来信，不会写入任何订阅或营销名单，保留时间不超过 90 天，您可随时来信要求删除（见[第四条](#article-4)、[第七条](#article-7)）。',
+        '**Contact form**: if you leave a message through the Site’s contact form, we receive the name, email address and message you enter. The content is delivered to the Operator’s mailbox as email through our email provider, Resend, and is used only to reply to that message. It is never added to any subscription or marketing list, is kept for no more than 90 days, and you may ask us to delete it at any time (see [Article 4](#article-4) and [Article 7](#article-7)).'),
+      clause(
         '**访问统计**：除 Cloudflare 基于服务器日志自动生成的汇总流量数据外，本站目前未启用任何访问统计或分析工具。如未来启用（例如 Cloudflare Web Analytics 等无 Cookie 的匿名统计），我们将事先更新本政策。',
         '**Analytics**: apart from the aggregate traffic figures Cloudflare generates automatically from server logs, the Site does not currently use any analytics tools. If we enable one in the future (for example a cookie-free, anonymous service such as Cloudflare Web Analytics), we will update this Policy beforehand.'),
       clause(
         '**邮件订阅**：本站目前不提供邮件订阅，不收集订阅邮箱。如未来上线，将在上线前更新本政策。',
         '**Email subscriptions**: the Site does not currently offer email subscriptions and does not collect subscriber addresses. If such a feature is introduced, we will update this Policy before launch.'),
       clause(
-        '本站不建立用户账号系统，不收集您的姓名、手机号、身份证件号码、支付信息、精确位置等个人身份信息，也不收集任何敏感个人信息（包括生物识别、宗教信仰、特定身份、医疗健康、金融账户、行踪轨迹等）。',
-        'The Site has no user-account system and does not collect your name, phone number, ID number, payment details, precise location or other identifying information. Nor does it collect any sensitive personal information (such as biometric data, religious beliefs, specific identities, medical and health data, financial accounts or whereabouts).'),
+        '本站不建立用户账号系统；除您在联系表单中主动填写的称呼外，本站不收集您的姓名、手机号、身份证件号码、支付信息、精确位置等个人身份信息，也不收集任何敏感个人信息（包括生物识别、宗教信仰、特定身份、医疗健康、金融账户、行踪轨迹等）。',
+        'The Site has no user-account system. Apart from the form of address you choose to enter in the contact form, the Site does not collect your name, phone number, ID number, payment details, precise location or other identifying information. Nor does it collect any sensitive personal information (such as biometric data, religious beliefs, specific identities, medical and health data, financial accounts or whereabouts).'),
     ),
     article('处理目的与法律依据', 'Purposes and Legal Bases',
       clause(
@@ -280,6 +283,9 @@ const privacy = build('privacy', 'B',
       clause(
         '**电子邮件往来**：处理目的为回复和处理您的咨询、投诉或权利请求；法律依据为您主动联系时作出的同意（《个人信息保护法》第十三条第一款第一项）以及我们回应来信的合法利益（GDPR 第 6(1)(f) 条）；涉及权利请求时，亦为履行法定义务所必需。',
         '**Email correspondence**: processed to reply to and handle your enquiries, complaints or rights requests. Legal bases: the consent you give by contacting us (PIPL Article 13(1)(1)) and our legitimate interest in responding to messages (GDPR Article 6(1)(f)); for rights requests, processing is also necessary to comply with legal obligations.'),
+      clause(
+        '**联系表单**：处理目的为回复您的留言；法律依据为您提交表单时作出的同意（《个人信息保护法》第十三条第一款第一项）以及我们回应来信的合法利益（GDPR 第 6(1)(f) 条）。',
+        '**Contact form**: processed to reply to your message. Legal bases: the consent you give by submitting the form (PIPL Article 13(1)(1)) and our legitimate interest in responding to messages (GDPR Article 6(1)(f)).'),
       clause(
         '**浏览器本地存储**：仅用于实现您主动选择的显示偏好与游戏记录功能，属于提供相应功能所严格必需的存储，数据不离开您的设备。',
         '**Browser storage**: used solely to provide the display preferences and game records you choose, and strictly necessary for those features. The data never leaves your device.'),
@@ -304,6 +310,8 @@ const privacy = build('privacy', 'B',
           '**Answer Book input**: the Site keeps nothing once the answer has been returned; any retention on the third-party API’s side is governed by its own policies.'],
         ['**电子邮件往来**：仅在处理您的请求所必需的期限内保留；处理完毕后，您可随时要求删除。',
           '**Email correspondence**: kept only as long as necessary to handle your request; once it has been handled, you may ask us to delete it at any time.'],
+        ['**联系表单留言**：自收到之日起保留不超过 90 天，用于回复及必要的后续沟通；您可随时要求提前删除。',
+          '**Contact-form messages**: kept for no more than 90 days from receipt, for replying and necessary follow-up; you may ask us to delete them earlier at any time.'],
         ['**浏览器本地存储**：由您自行控制，可随时通过浏览器清除本站的站点数据。',
           '**Browser storage**: under your control; you can clear the Site’s data in your browser at any time.'],
         ['**订阅邮箱（如未来提供）**：保留至您退订；退订后 30 日内从订阅列表中删除，备份中的副本随备份轮换周期清除。',
@@ -324,6 +332,8 @@ const privacy = build('privacy', 'B',
           '**UAPI** ([uapis.cn](https://uapis.cn)): provides the Answer Book API and receives the question text forwarded by the Site’s server (without your IP address or browser information). The Site also uses its public APIs to obtain public data such as trending lists, free-game offers, the daily news image and quotes; this involves none of your personal information.'],
         ['**GitHub**：本站服务端定时读取 GitHub Trending 公开页面以生成开源趋势榜，该过程不涉及您的个人信息。',
           '**GitHub**: the Site’s server periodically reads the public GitHub Trending page to build the open-source trends list; this involves none of your personal information.'],
+        ['**Resend（Resend, Inc.，美国）**：提供联系表单的邮件送达服务，接收您主动提交的称呼、邮箱地址与留言内容，仅用于将留言以电子邮件形式转交运营者邮箱。隐私规则见 [Resend 隐私政策](https://resend.com/legal/privacy-policy)。',
+          '**Resend (Resend, Inc., United States)**: delivers contact-form messages and receives the name, email address and message you choose to submit, solely to relay the message to the Operator’s mailbox by email. See the [Resend Privacy Policy](https://resend.com/legal/privacy-policy).'],
       ]),
       clause(
         '**由您的浏览器直接加载的第三方资源**：“每日”页面中限时免费游戏的封面图由您的浏览器直接从第三方图片服务器加载，该服务器可能因此获得您的 IP 地址、浏览器信息与访问时间。除此之外，本站不加载任何第三方字体、广告或追踪脚本。',

@@ -42,5 +42,5 @@ export async function rankings() {
       }
     };
     render();
-  } catch { recover(target, rankings); }
+  } catch (error) { recover(target, rankings, error); }
 }

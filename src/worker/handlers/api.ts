@@ -46,7 +46,7 @@ const dailyNewsKeyPattern = /^misc\/daily-news\/(\d{4}-\d{2}-\d{2})\.jpg$/;
 
 export const dailyNews: Handler = async (_request, env) => {
   try {
-    if (!env.CONTENT_BUCKET) throw new HttpError(503, '内容服务尚未配置');
+    if (!env.CONTENT_BUCKET) throw new HttpError(503, '内容服务尚未配置', 'CONTENT_UNAVAILABLE');
     const dates: string[] = [];
     let updatedAt: string | null = null;
     let cursor: string | undefined;

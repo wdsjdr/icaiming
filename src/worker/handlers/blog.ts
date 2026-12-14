@@ -35,7 +35,7 @@ export const blogPost: Handler = async (request, env, params) => {
     const status = error instanceof HttpError ? error.status : 503;
     if (status === 404) return notFoundPage(request, env);
     console.error('[article]', error);
-    return new Response('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>暂时无法读取 — IC Aiming</title><h1>文章暂时无法读取</h1><p>请稍后刷新重试。</p><a href="/blog">返回博客</a></html>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+    return new Response('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>服务暂时不可用 — IC Aiming</title><h1>服务暂时不可用</h1><p>页面暂时无法加载，可能是网络波动或服务正在维护。</p><p><a href="">重新加载</a> · <a href="/blog">返回博客</a></p></html>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
   }
 };
 

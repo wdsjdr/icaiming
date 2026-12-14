@@ -25,5 +25,5 @@ export async function epicFree() {
       if (item.description) body.append(node('p', item.description, 'epic-desc'));
       card.append(body); return card;
     }));
-  } catch { recover(target, epicFree); }
+  } catch (error) { recover(target, epicFree, error); }
 }

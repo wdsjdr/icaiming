@@ -105,7 +105,7 @@ function animeImageCacheControl(env: { LOCAL_DEV?: string }): string {
 
 export const animeImage: Handler = async (request, env, params) => {
   try {
-    if (!env.CONTENT_BUCKET) throw new HttpError(503, '内容服务尚未配置');
+    if (!env.CONTENT_BUCKET) throw new HttpError(503, '内容服务尚未配置', 'CONTENT_UNAVAILABLE');
     const file = decodeParam(params[0] ?? '');
     if (!animeImageNamePattern.test(file)) throw new HttpError(404, '图片不存在');
     const key = `misc/anime-images/${file}`;

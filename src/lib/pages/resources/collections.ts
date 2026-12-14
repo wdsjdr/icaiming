@@ -19,7 +19,7 @@ export async function resources() {
       filterButtons(document.querySelector('[data-resource-filters]')!, categories, selected, (value) => { selected = value; render(); });
     }
     search.oninput = render; render();
-  } catch { recover(target, resources); }
+  } catch (error) { recover(target, resources, error); }
 }
 export async function downloads() {
   const target = document.querySelector('[data-download-list]'); if (!target) return;
@@ -35,5 +35,5 @@ export async function downloads() {
       if (meta) card.append(node('span', meta, 'download-meta'));
       return card;
     }));
-  } catch { recover(target, downloads); }
+  } catch (error) { recover(target, downloads, error); }
 }

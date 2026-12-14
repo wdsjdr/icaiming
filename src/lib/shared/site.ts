@@ -1,6 +1,6 @@
 import type { Post, Profile, Home, Projects, Saying, Answerbook, Resume } from '../content';
-import { fetchData, fetchOptional } from './fetch';
-import { node, link, tags, empty, recover, filterButtons } from './dom';
+import { fetchData, fetchOptional, type FetchFailure } from './fetch';
+import { node, link, tags, empty, recover, messageFor, filterButtons, isTransportError } from './dom';
 
 function postCard(post: Post) {
   const card = link(`/blog/${post.slug}`, '', 'post-card');
@@ -20,8 +20,8 @@ async function profile() {
         element.append(image, node('span', social.label), node('span', '↗')); return element;
       }));
     });
-  } catch {
-    document.querySelectorAll('[data-profile-bio], [data-email-text]').forEach((target) => recover(target, profile));
+  } catch (error) {
+    document.querySelectorAll('[data-profile-bio], [data-email-text]').forEach((target) => recover(target, profile, error));
   }
 }
 async function home() {
@@ -29,19 +29,19 @@ async function home() {
   try { const data = await fetchData<Home>('home'); target.textContent = data.introduction;
     document.querySelector('[data-home-eyebrow]')!.textContent = data.eyebrow;
     document.querySelector('[data-home-status]')!.textContent = data.status;
-  } catch { recover(target, home); }
+  } catch (error) { recover(target, home, error); }
 }
 async function latest() {
   const target = document.querySelector('[data-latest-posts]'); if (!target) return;
   try { const { posts } = await fetchData<{ posts: Post[] }>('posts'); target.replaceChildren(...(posts.length ? posts.slice(0, 3).map(postCard) : [empty('第一篇记录还在路上。')])); }
-  catch { recover(target, latest); }
+  catch (error) { recover(target, latest, error); }
 }
 async function projects() {
   const target = document.querySelector('[data-projects]'); if (!target) return;
   try { const data = await fetchData<Projects>('projects'); target.replaceChildren(...data.items.map((item) => {
     const card = link(item.url, '', 'project-item'); card.append(node('span', item.status, 'project-status'), node('h3', `${item.title} ↗`), node('p', item.description), tags(item.tags)); return card;
   })); if (!data.items.length) target.append(empty('项目记录正在整理。')); }
-  catch { recover(target, projects); }
+  catch (error) { recover(target, projects, error); }
 }
 async function blog() {
   const target = document.querySelector('[data-post-list]'); if (!target) return;
@@ -63,7 +63,7 @@ async function blog() {
       history.replaceState(null, '', url);
     }
     search.oninput = render; render();
-  } catch { recover(target, blog); }
+  } catch (error) { recover(target, blog, error); }
 }
 async function saying() {
   const targets = document.querySelectorAll('[data-saying]'); if (!targets.length) return;
@@ -73,6 +73,34 @@ async function saying() {
     const pick = data.items[Math.floor(Math.random() * data.items.length)];
     targets.forEach((target) => { if (pick) target.textContent = pick; });
   } catch { /* 一言只是点缀，失败时保留默认文案 */ }
+}
+function contact() {
+  const form = document.querySelector<HTMLFormElement>('[data-contact-form]'); if (!form) return;
+  const status = form.querySelector<HTMLElement>('[data-contact-status]');
+  const button = form.querySelector<HTMLButtonElement>('[type="submit"]');
+  const field = (name: string) => (form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | null)?.value.trim() ?? '';
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    // novalidate keeps our own copy in the status line; reportValidity still runs the native checks first.
+    if (!form.reportValidity()) return;
+    const label = button?.textContent ?? '发送留言 ↗';
+    if (button) { button.disabled = true; button.textContent = '正在发送…'; }
+    if (status) status.textContent = '';
+    try {
+      const response = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: field('name'), email: field('email'), message: field('message'), website: field('website') }), signal: AbortSignal.timeout(15000) });
+      const payload = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) throw new Error(payload.error ?? '留言发送失败，请稍后重试。');
+      form.reset();
+      if (status) status.textContent = '已发送，我会尽快回复。';
+    } catch (error) {
+      // A submit carries no kind, so native transport failures are recognised by their shape.
+      const kind = (error as FetchFailure | undefined)?.kind;
+      const soft = isTransportError(error) || kind === 'timeout' || kind === 'network' || kind === 'parse';
+      if (status) status.textContent = soft ? messageFor(error) : error instanceof Error && error.message ? error.message : '留言发送失败，请稍后重试。';
+    } finally {
+      if (button) { button.disabled = false; button.textContent = label; }
+    }
+  });
 }
 function answerbook() {
   const form = document.querySelector<HTMLFormElement>('[data-answerbook-form]'); if (!form) return;
@@ -87,13 +115,15 @@ function answerbook() {
     output?.classList.add('is-thinking');
     try {
       const response = await fetch(`/api/answerbook?q=${encodeURIComponent(question)}`, { signal: AbortSignal.timeout(10000) });
-      const data = await response.json() as Partial<Answerbook> & { error?: string };
+      const data = await response.json().catch(() => ({})) as Partial<Answerbook> & { error?: string };
       if (!response.ok || !data.answer) throw new Error(data.error ?? '答案之书暂时沉默了，稍后再试。');
       if (output) { output.textContent = data.answer; output.classList.remove('is-thinking'); output.classList.add('is-revealed'); }
       if (status) status.textContent = '';
     } catch (error) {
       output?.classList.remove('is-thinking');
-      if (status) status.textContent = error instanceof Error && error.message ? error.message : '答案之书暂时沉默了，稍后再试。';
+      const native = error instanceof TypeError || (typeof DOMException !== 'undefined' && error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError'));
+      const soft = (error as FetchFailure).kind === 'timeout' || (error as FetchFailure).kind === 'network' || (error as FetchFailure).kind === 'parse' || native;
+      if (status) status.textContent = soft ? messageFor(error) : error instanceof Error && error.message ? error.message : '答案之书暂时沉默了，稍后再试。';
     }
   });
 }
@@ -111,7 +141,7 @@ async function resume() {
       target.append(block);
     }
     const skills = node('section', '', 'resume-block'); skills.append(node('h2', '技能与工具'), data.skills.length ? tags(data.skills) : node('p', '技能资料整理中。', 'muted')); target.append(skills);
-  } catch { recover(target, resume); }
+  } catch (error) { recover(target, resume, error); }
 }
 
 /** 全站共用初始化：首页/博客/关于/简历等页面共用，缺元素时各函数自行退出。 */
@@ -119,6 +149,7 @@ export function initSite() {
   document.querySelector('[data-print]')?.addEventListener('click', () => window.print());
   void Promise.allSettled([profile(), home(), latest(), projects(), blog(), saying(), resume()]);
   answerbook();
+  contact();
 
   const progress = document.querySelector<HTMLElement>('[data-reading-progress]');
   if (progress) {

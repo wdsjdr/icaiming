@@ -1,18 +1,21 @@
 import type { Env } from '../server/r2';
 import type { Handler } from './shared';
 import { answerbook, collection, dailyNews, hotboard, postBySlug, postList } from './handlers/api';
+import { contact } from './handlers/contact';
 import { articleShellBlocked, blogPost } from './handlers/blog';
 import { dailyImage, media, animeImage } from './handlers/media';
 import { rss, sitemap } from './handlers/feeds';
 
 // Order matters: fixed /api paths must come before the generic /api/:collection route.
 // Captured groups are passed to handlers still percent-encoded; each handler decodes what it needs.
-const routes: { pattern: RegExp; handler: Handler }[] = [
+// Methods default to read-only; the contact form is the only route that accepts a POST body.
+const routes: { pattern: RegExp; handler: Handler; methods?: string[] }[] = [
   { pattern: /^\/api\/posts$/, handler: postList },
   { pattern: /^\/api\/post\/([^/]+)$/, handler: postBySlug },
   { pattern: /^\/api\/answerbook$/, handler: answerbook },
   { pattern: /^\/api\/hotboard$/, handler: hotboard },
   { pattern: /^\/api\/daily-news$/, handler: dailyNews },
+  { pattern: /^\/api\/contact$/, handler: contact, methods: ['POST'] },
   { pattern: /^\/api\/([^/]+)$/, handler: collection },
   { pattern: /^\/blog\/([^/]+)$/, handler: blogPost },
   { pattern: /^\/daily-image\/([^/]+)$/, handler: dailyImage },
@@ -26,16 +29,23 @@ const routes: { pattern: RegExp; handler: Handler }[] = [
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
-    for (const { pattern, handler } of routes) {
-      const match = pattern.exec(pathname);
-      if (!match) continue;
-      if (request.method !== 'GET' && request.method !== 'HEAD') {
-        return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
+    try {
+      for (const { pattern, handler, methods = ['GET', 'HEAD'] } of routes) {
+        const match = pattern.exec(pathname);
+        if (!match) continue;
+        if (!methods.includes(request.method)) {
+          return new Response('Method Not Allowed', { status: 405, headers: { Allow: methods.join(', ') } });
+        }
+        return await handler(request, env, match.slice(1));
       }
-      return handler(request, env, match.slice(1));
+      // Everything else (pages, built assets, robots.txt) is served from the static assets binding.
+      // Unknown paths resolve to the 404 page through not_found_handling in wrangler.toml.
+      return await env.ASSETS.fetch(request);
+    } catch (error) {
+      // Never let an exception escape as Cloudflare's bare 1101 page.
+      console.error('[worker]', pathname, error);
+      if (pathname.startsWith('/api/')) return Response.json({ error: '服务暂时不可用，请稍后重试', code: 'INTERNAL' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+      return new Response('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>服务暂时不可用 — IC Aiming</title><h1>服务暂时不可用</h1><p>页面暂时无法加载，请稍后重试。</p><p><a href="">重新加载</a> · <a href="/">返回首页</a></p></html>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
     }
-    // Everything else (pages, built assets, robots.txt) is served from the static assets binding.
-    // Unknown paths resolve to the 404 page through not_found_handling in wrangler.toml.
-    return env.ASSETS.fetch(request);
   },
 };

@@ -39,7 +39,7 @@ export async function hotboard() {
         if (!data) { const fetched = await fetchOptional<Hotboard>(`hotboard?type=${type}`); if (!fetched) { if (meta) meta.textContent = ''; target.replaceChildren(empty('这个平台暂时没有数据。')); return; } data = fetched; cache.set(type, data); }
         if (meta) meta.textContent = data.updateAt ? `来源 UAPI · 更新于 ${formatTime(data.updateAt)}` : '';
         render(data);
-      } catch { recover(target, () => show(type)); }
+      } catch (error) { recover(target, () => show(type), error); }
     };
     if (tabs) tabs.replaceChildren(...index.platforms.map((platform) => {
       const button = node('button', platform.label, 'filter'); button.dataset.type = platform.type;
@@ -48,5 +48,5 @@ export async function hotboard() {
       return button;
     }));
     await show(selected);
-  } catch { recover(target, hotboard); }
+  } catch (error) { recover(target, hotboard, error); }
 }
