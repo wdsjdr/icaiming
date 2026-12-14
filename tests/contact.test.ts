@@ -38,6 +38,7 @@ test('a valid submission posts to Resend with reply_to and an escaped html body'
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, 'https://api.resend.com/emails');
   assert.equal((calls[0].init.headers as Record<string, string>).Authorization, 'Bearer test-key');
+  assert.match((calls[0].init.headers as Record<string, string>)['User-Agent'], /^icaiming-contact\//);
   const body = JSON.parse(String(calls[0].init.body));
   assert.equal(body.from, 'IC Aiming <noreply@icaiming.cn>');
   assert.deepEqual(body.to, ['contact@icaiming.cn']);

@@ -81,14 +81,24 @@ export const contact: Handler = async (request, env) => {
 
     const response = await fetch(resendEndpoint, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      // Resend rejects requests without a User-Agent and Workers sends none by default,
+      // which on some edges surfaces as a zero-length 400 before the request reaches Resend.
+      headers: {
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'User-Agent': 'icaiming-contact/1.0 (+https://www.icaiming.cn)',
+      },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
       // Never log the visitor's address: only the provider's status and a short excerpt.
+      // A missing `cf-ray` means the response came from an edge in front of Resend.
       const detail = await response.text().catch(() => '');
-      console.error('[contact] resend', response.status, detail.slice(0, 300));
+      const ray = response.headers.get('cf-ray') ?? 'no-cf-ray';
+      const type = response.headers.get('content-type') ?? 'no-content-type';
+      console.error('[contact] resend', response.status, ray, type, detail.slice(0, 300));
       throw new HttpError(502, '留言发送失败，请稍后重试，或直接发邮件到 contact@icaiming.cn');
     }
     return Response.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
