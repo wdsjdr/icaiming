@@ -62,6 +62,35 @@ test('CONTACT_FROM and CONTACT_TO override the defaults', async () => {
   assert.deepEqual(body.to, ['ops@icaiming.cn']);
 });
 
+test('the Email Service binding is preferred over Resend', async () => {
+  resetContactThrottle();
+  const { calls, stub } = recorder();
+  const sent: Record<string, string>[] = [];
+  const response = await withFetch(stub, () => contact(visit(form), env({
+    EMAIL: { send: async (message: Record<string, string>) => { sent.push(message); return { messageId: 'm1' }; } },
+  }), []));
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 0);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, '3043927908@qq.com');
+  assert.equal(sent[0].replyTo, 'visitor@example.com');
+  assert.equal(sent[0].from, 'IC Aiming <noreply@icaiming.cn>');
+  assert.match(sent[0].html, /想问点事/);
+});
+
+test('a failing Email Service binding returns a neutral 502', async () => {
+  resetContactThrottle();
+  const { calls, stub } = recorder();
+  const response = await withFetch(stub, () => contact(visit(form), env({
+    EMAIL: { send: async () => { throw Object.assign(new Error('E_SENDER_DOMAIN_NOT_CONFIGURED'), { code: 'E_SENDER_DOMAIN_NOT_CONFIGURED' }); } },
+  }), []));
+  assert.equal(response.status, 502);
+  const body = await response.json();
+  assert.match(body.error, /留言发送失败/);
+  assert.doesNotMatch(JSON.stringify(body), /E_SENDER/);
+  assert.equal(calls.length, 0);
+});
+
 test('the honeypot answers ok without sending anything', async () => {
   resetContactThrottle();
   const { calls, stub } = recorder();

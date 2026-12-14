@@ -4,7 +4,9 @@ import { isPublished, parsePost, slugPattern, type Post } from '../lib/content';
 export interface Env {
   CONTENT_BUCKET: R2Bucket; ASSETS: Fetcher; LOCAL_DEV?: string; UAPI_KEY?: string;
   // Contact form: the Resend key is a Worker secret, the addresses are optional overrides.
-  RESEND_API_KEY?: string; CONTACT_TO?: string; CONTACT_FROM?: string;
+  RESEND_API_KEY?: string; CONTACT_TO?: string; CONTACT_FROM?: string; CONTACT_MAILBOX?: string;
+  // Cloudflare Email Service `send_email` binding. Preferred over Resend when present.
+  EMAIL?: { send(message: { from: string; to: string; subject: string; html: string; text: string; replyTo?: string }): Promise<unknown> };
 }
 export class HttpError extends Error {
   constructor(public status: number, message: string, public code?: string) { super(message); }

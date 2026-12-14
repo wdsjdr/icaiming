@@ -5,6 +5,7 @@ const resendEndpoint = 'https://api.resend.com/emails';
 const maxBodyBytes = 16_000;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const fallbackTo = 'contact@icaiming.cn';
+const fallbackMailbox = '3043927908@qq.com';
 const fallbackFrom = 'IC Aiming <noreply@icaiming.cn>';
 
 // Per-isolate memory throttle, not a durable rate limit: it only has to stop scripted floods.
@@ -64,18 +65,34 @@ export const contact: Handler = async (request, env) => {
 
     throttle(request.headers.get('CF-Connecting-IP') ?? 'unknown');
 
+    const from = env.CONTACT_FROM ?? fallbackFrom;
+    const sentAt = new Date().toISOString();
+    const subject = `[站点留言] ${name.replaceAll('\r', '').replaceAll('\n', '')}`;
+    const html = buildHtml(name, email, sentAt, message);
+    const text = `称呼：${name}\n邮箱：${email}\n时间：${sentAt}\n\n${message}`;
+
+    // Cloudflare Email Service is preferred: this account's Workers get an empty 400 from
+    // an edge in front of api.resend.com, so the Resend path below is only a fallback.
+    if (env.EMAIL) {
+      try {
+        await env.EMAIL.send({ from, to: env.CONTACT_MAILBOX ?? fallbackMailbox, subject, html, text, replyTo: email });
+      } catch (error) {
+        const code = (error as { code?: string }).code ?? (error instanceof Error ? error.message : String(error));
+        console.error('[contact] email binding', code);
+        throw new HttpError(502, '留言发送失败，请稍后重试，或直接发邮件到 contact@icaiming.cn');
+      }
+      return Response.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
+    }
+
     const key = env.RESEND_API_KEY;
     if (!key) { console.error('[contact] RESEND_API_KEY is missing'); throw new HttpError(503, '邮件服务尚未配置', 'MAIL_UNAVAILABLE'); }
 
-    const sentAt = new Date().toISOString();
-    const subject = `[站点留言] ${name.replaceAll('\r', '').replaceAll('\n', '')}`;
-    const text = `称呼：${name}\n邮箱：${email}\n时间：${sentAt}\n\n${message}`;
     const payload = {
-      from: env.CONTACT_FROM ?? fallbackFrom,
+      from,
       to: [env.CONTACT_TO ?? fallbackTo],
       reply_to: email,
       subject,
-      html: buildHtml(name, email, sentAt, message),
+      html,
       text,
     };
 
