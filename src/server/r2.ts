@@ -1,4 +1,4 @@
-import type { R2Bucket, Fetcher } from '@cloudflare/workers-types';
+import type { R2Bucket, Fetcher, D1Database } from '@cloudflare/workers-types';
 import { isPublished, parsePost, slugPattern, type Post } from '../lib/content';
 
 export interface Env {
@@ -7,6 +7,13 @@ export interface Env {
   RESEND_API_KEY?: string; CONTACT_TO?: string; CONTACT_FROM?: string; CONTACT_MAILBOX?: string;
   // Cloudflare Email Service `send_email` binding. Preferred over Resend when present.
   EMAIL?: { send(message: { from: string; to: string; subject: string; html: string; text: string; replyTo?: string }): Promise<unknown> };
+  // Mail desk (mail.icaiming.cn, served at /mail). D1 holds subscribers, drafts and the send log.
+  MAIL_DB: D1Database;
+  MAIL_DESK_PASSWORD?: string;
+  MAIL_SESSION_SECRET?: string;
+  RESEND_SMTP_KEY?: string;
+  MAIL_FROM_ADMIN?: string;
+  MAIL_FROM_LETTER?: string;
 }
 export class HttpError extends Error {
   constructor(public status: number, message: string, public code?: string) { super(message); }

@@ -3,6 +3,11 @@ main = "src/worker/index.ts"
 compatibility_date = "2025-10-11"
 compatibility_flags = ["nodejs_compat"]
 
+# The letter desk answers on its own hostname as well as on www.icaiming.cn/mail.
+routes = [
+  { pattern = "mail.icaiming.cn", custom_domain = true }
+]
+
 # Build the Astro site before wrangler bundles the Worker and uploads ./dist.
 [build]
 command = "pnpm build"
@@ -13,11 +18,18 @@ directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "404-page"
 html_handling = "drop-trailing-slash"
-run_worker_first = ["/api/*", "/blog/*", "/daily-image/*", "/anime-image/*", "/media/*", "/rss.xml", "/sitemap.xml", "/article-shell*"]
+run_worker_first = ["/", "/api/*", "/blog/*", "/daily-image/*", "/anime-image/*", "/media/*", "/rss.xml", "/sitemap.xml", "/article-shell*", "/mail", "/mail/*"]
 
 [[r2_buckets]]
 binding = "CONTENT_BUCKET"
 bucket_name = "icaiming-content"
+
+# Mail desk storage: subscribers, drafts and sent-mail log.
+[[d1_databases]]
+binding = "MAIL_DB"
+database_name = "icaiming-mail"
+database_id = "a0e64ab2-633f-4447-acf2-e14908f6500c"
+migrations_dir = "migrations"
 
 # Contact form delivery. Free plan can only send to verified destination addresses,
 # so the handler targets the verified mailbox rather than contact@icaiming.cn.
@@ -28,6 +40,9 @@ destination_address = "3043927908@qq.com"
 [vars]
 NODE_VERSION = "24.18.0"
 PNPM_VERSION = "10.11.1"
+# Mail desk sender identities. Passwords and signing keys are Worker secrets, never vars.
+MAIL_FROM_ADMIN = "admin@icaiming.cn"
+MAIL_FROM_LETTER = "letter@icaiming.cn"
 
 [dev]
 ip = "127.0.0.1"

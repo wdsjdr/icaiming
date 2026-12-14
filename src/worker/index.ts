@@ -2,6 +2,7 @@ import type { Env } from '../server/r2';
 import type { Handler } from './shared';
 import { answerbook, collection, dailyNews, hotboard, postBySlug, postList } from './handlers/api';
 import { contact } from './handlers/contact';
+import { mail } from './mail/handlers';
 import { articleShellBlocked, blogPost } from './handlers/blog';
 import { dailyImage, media, animeImage } from './handlers/media';
 import { rss, sitemap } from './handlers/feeds';
@@ -16,6 +17,8 @@ const routes: { pattern: RegExp; handler: Handler; methods?: string[] }[] = [
   { pattern: /^\/api\/hotboard$/, handler: hotboard },
   { pattern: /^\/api\/daily-news$/, handler: dailyNews },
   { pattern: /^\/api\/contact$/, handler: contact, methods: ['POST'] },
+  // The mail desk owns every /mail path (page, assets, API, unsubscribe); keep it ahead of /api/:collection.
+  { pattern: /^\/mail(?:\/.*)?$/, handler: mail, methods: ['GET', 'HEAD', 'POST', 'DELETE'] },
   { pattern: /^\/api\/([^/]+)$/, handler: collection },
   { pattern: /^\/blog\/([^/]+)$/, handler: blogPost },
   { pattern: /^\/daily-image\/([^/]+)$/, handler: dailyImage },
@@ -28,7 +31,16 @@ const routes: { pattern: RegExp; handler: Handler; methods?: string[] }[] = [
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
+    // mail.icaiming.cn is the letter desk's own hostname: "/" lands on /mail and nothing
+    // else of the site answers there. www.icaiming.cn/mail keeps working unchanged.
+    if (url.hostname === 'mail.icaiming.cn') {
+      if (url.pathname === '/') return Response.redirect(`${url.origin}/mail`, 302);
+      if (!url.pathname.startsWith('/mail')) {
+        return new Response('Not Found', { status: 404, headers: { 'X-Robots-Tag': 'noindex, nofollow' } });
+      }
+    }
     try {
       for (const { pattern, handler, methods = ['GET', 'HEAD'] } of routes) {
         const match = pattern.exec(pathname);
