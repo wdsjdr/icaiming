@@ -19,6 +19,12 @@ run_worker_first = ["/api/*", "/blog/*", "/daily-image/*", "/anime-image/*", "/m
 binding = "CONTENT_BUCKET"
 bucket_name = "icaiming-content"
 
+# Contact form delivery. Free plan can only send to verified destination addresses,
+# so the handler targets the verified mailbox rather than contact@icaiming.cn.
+[[send_email]]
+name = "EMAIL"
+destination_address = "3043927908@qq.com"
+
 [vars]
 NODE_VERSION = "24.18.0"
 PNPM_VERSION = "10.11.1"
