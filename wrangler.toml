@@ -5,6 +5,7 @@ compatibility_flags = ["nodejs_compat"]
 
 # The letter desk answers on its own hostname as well as on www.icaiming.cn/mail.
 routes = [
+  { pattern = "www.icaiming.cn", custom_domain = true },
   { pattern = "mail.icaiming.cn", custom_domain = true }
 ]
 
