@@ -412,7 +412,13 @@ export async function sendMail(env: Env, mail: OutgoingMail): Promise<{ messageI
     await session.command('DATA', [354], 'data');
     await session.write(raw.endsWith('\r\n') ? `${raw}.\r\n` : `${raw}\r\n.\r\n`);
     await session.expect([250], 'data');
-    await session.command('QUIT', [221], 'quit');
+    // The server has accepted the message at this point. A slow or missing QUIT reply must
+    // not turn a delivered letter into a reported failure and invite a duplicate retry.
+    try {
+      await session.command('QUIT', [221], 'quit');
+    } catch {
+      // Best effort: the message is already accepted.
+    }
 
     return { messageId };
   } catch (error) {
