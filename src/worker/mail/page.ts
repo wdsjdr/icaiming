@@ -53,8 +53,8 @@ export function mailPage(): string {
               <label class="field">
                 <span>发件身份</span>
                 <select id="compose-from" name="from">
-                  <option value="admin">蔡明 · admin@icaiming.cn</option>
-                  <option value="letter">IC Aiming · letter@icaiming.cn</option>
+                  <option value="admin">Aiming</option>
+                  <option value="letter">IC Aiming</option>
                 </select>
               </label>
               <label class="field">

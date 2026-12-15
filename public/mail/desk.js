@@ -139,7 +139,7 @@ async function loadHealth() {
     const health = await api('/mail/api/health');
     const from = (health && health.from) || {};
     const select = $('compose-from');
-    const labels = { admin: '蔡明', letter: 'IC Aiming' };
+    const labels = { admin: 'Aiming', letter: 'IC Aiming' };
     select.textContent = '';
     for (const identity of ['admin', 'letter']) {
       const address = from[identity] || `${identity}@icaiming.cn`;

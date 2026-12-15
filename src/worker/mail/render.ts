@@ -18,7 +18,7 @@ const SERIF = "Iowan Old Style, Palatino Linotype, Noto Serif CJK SC, Songti SC,
 const MONO = 'Cascadia Code, Consolas, monospace';
 const PREHEADER_LIMIT = 88;
 
-const DEFAULT_SIGNATURE = '蔡明';
+const DEFAULT_SIGNATURE = 'Aiming';
 const DEFAULT_FOOTER = '这封信由我本人发出，直接回复即可。';
 const DEFAULT_BRAND = 'IC AIMING · LETTER';
 const DEFAULT_HOME = 'ICAIMING.CN';

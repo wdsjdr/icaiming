@@ -171,7 +171,7 @@ test('renderLetter keeps the house layout and escapes every text slot', () => {
   const letter = renderLetter({
     subject: '<script>alert(1)</script>',
     body: '第一段\n\n第二段，包含 **强调** 与 [链接](https://icaiming.cn)。\n\n> 一句引用',
-    signature: '蔡明',
+    signature: 'Aiming',
     date: '2026 年 12 月 14 日',
   });
 
@@ -229,7 +229,7 @@ test('markdownToText flattens headings, lists, quotes and links', () => {
 
 function sampleMail(overrides: Partial<OutgoingMail> = {}): OutgoingMail {
   return {
-    from: { name: '蔡明', email: 'admin@icaiming.cn' },
+    from: { name: 'Aiming', email: 'admin@icaiming.cn' },
     to: ['reader@example.com'],
     subject: '一封冬天的信',
     html: '<p>正文</p>',
@@ -242,7 +242,7 @@ test('buildMimeMessage picks multipart/alternative without attachments', () => {
   const built = buildMimeMessage(sampleMail());
   assert.match(built.raw, /Content-Type: multipart\/alternative; boundary="/);
   assert.equal(built.raw.includes('multipart/mixed'), false);
-  assert.match(built.raw, /From: =\?UTF-8\?B\?/);
+  assert.match(built.raw, /From: "Aiming" <admin@icaiming\.cn>/);
   assert.match(built.raw, /Subject: =\?UTF-8\?B\?/);
   assert.match(built.raw, /MIME-Version: 1\.0/);
   assert.match(built.raw, /X-Mailer: IC Aiming Mail Desk/);

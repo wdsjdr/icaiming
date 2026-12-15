@@ -479,7 +479,7 @@ async function handleSend(request: Request, env: Env): Promise<Response> {
   const attachments = readAttachments(body.attachments);
 
   const from = identity === 'admin'
-    ? { name: '蔡明', email: env.MAIL_FROM_ADMIN ?? 'admin@icaiming.cn' }
+    ? { name: 'Aiming', email: env.MAIL_FROM_ADMIN ?? 'admin@icaiming.cn' }
     : { name: 'IC Aiming', email: env.MAIL_FROM_LETTER ?? 'letter@icaiming.cn' };
 
   const letter = renderLetter({ subject, body: content, signature, date, preheader });
