@@ -176,7 +176,7 @@ function paperPage(input: PaperPageInput): Response {
 <h1>${escapeHtml(input.title)}</h1>
 <p>${escapeHtml(input.message)}</p>
 ${input.bodyHtml ?? ''}
-<p><a href="/#subscribe">回首页订阅</a></p>
+<p><a href="/#subscribe">回首页</a></p>
 </main>
 </body>
 </html>`;
@@ -399,8 +399,8 @@ async function handleRenewPage(env: Env, url: URL): Promise<Response> {
 </form>`;
 
   return paperPage({
-    title: '续订订阅',
-    message: '确认要为这个邮箱续订 IC Aiming 的信吗？',
+    title: '续订订阅刊',
+    message: '确认要为这个邮箱续订 IC Aiming 的订阅刊吗？',
     bodyHtml,
     formAction: true,
   });

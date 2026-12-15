@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isValidEmail, normalizeCount, submitErrorMessage } from '../src/lib/subscribe';
+import { isValidEmail, normalizeCount, submitErrorMessage, SUBSCRIBE_PAUSED_MESSAGE } from '../src/lib/subscribe';
 
 test('isValidEmail accepts common addresses and trims whitespace', () => {
   assert.equal(isValidEmail('reader@example.com'), true);
@@ -22,6 +22,11 @@ test('submitErrorMessage distinguishes timeouts from network failures', () => {
   assert.equal(submitErrorMessage(Object.assign(new Error('aborted'), { name: 'AbortError' })), '请求超时了，请稍后再试。');
   assert.equal(submitErrorMessage(new TypeError('failed to fetch')), '网络连接失败，请检查网络后再试。');
   assert.equal(submitErrorMessage(null), '网络连接失败，请检查网络后再试。');
+});
+
+test('paused subscription copy says the newsletter is being prepared', () => {
+  assert.match(SUBSCRIBE_PAUSED_MESSAGE, /准备中/);
+  assert.match(SUBSCRIBE_PAUSED_MESSAGE, /暂未开放/);
 });
 
 test('normalizeCount floors finite numbers, clamps negatives, and rejects junk', () => {

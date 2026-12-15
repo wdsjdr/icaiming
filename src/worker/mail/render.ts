@@ -311,15 +311,15 @@ export interface SubscriptionNoticeInput {
 }
 
 const SUBSCRIPTION_SUBJECTS: Record<SubscriptionNoticeKind, string> = {
-  confirm: '确认订阅 IC Aiming 的信',
-  'renew-3d': '你的订阅还有 3 天到期',
-  'renew-1d': '你的订阅明天到期',
+  confirm: '确认订阅 IC Aiming 的订阅刊',
+  'renew-3d': '你的订阅刊名额还有 3 天到期',
+  'renew-1d': '你的订阅刊名额明天到期',
 };
 
 const SUBSCRIPTION_PREHEADERS: Record<SubscriptionNoticeKind, string> = {
-  confirm: '点一下按钮，确认订阅 IC Aiming 的信。',
-  'renew-3d': '订阅还有 3 天到期，续订可从原到期日顺延 30 天。',
-  'renew-1d': '订阅明天到期，续订可从原到期日顺延 30 天。',
+  confirm: '点一下按钮，确认订阅 IC Aiming 的订阅刊。',
+  'renew-3d': '订阅刊名额还有 3 天到期，续订可从原到期日顺延 30 天。',
+  'renew-1d': '订阅刊名额明天到期，续订可从原到期日顺延 30 天。',
 };
 
 export function renderSubscriptionNotice(
@@ -339,15 +339,15 @@ export function renderSubscriptionNotice(
   let detail: string;
   if (kind === 'confirm') {
     cta = '确认订阅';
-    intro = '感谢你订阅 IC Aiming 的信。请点击下面的按钮确认订阅。';
-    detail = '确认后订阅保留 30 天，到期前会发信提醒你续订。如果你没有点过订阅，忽略这封信即可，占位会在 24 小时后自动释放。';
+    intro = '感谢你订阅 IC Aiming 的订阅刊。请点击下面的按钮确认订阅。';
+    detail = '确认后名额保留 30 天，到期前会发邮件提醒你续订；之后的新番导视、每日新闻这类内容会发到这个邮箱。如果你没有点过订阅，忽略这封邮件即可，占位会在 24 小时后自动释放。';
   } else if (kind === 'renew-3d') {
     cta = '续订 30 天';
-    intro = `你的订阅还有 3 天到期，到期时间为 ${expiresText || '近期'}。`;
+    intro = `你的订阅刊名额还有 3 天到期，到期时间为 ${expiresText || '近期'}。`;
     detail = '续订一次会从原到期日顺延 30 天；如果到期没有续订，名额会自动放出来。';
   } else {
     cta = '续订 30 天';
-    intro = `你的订阅明天到期，到期时间为 ${expiresText || '近期'}，还有不到 1 天。`;
+    intro = `你的订阅刊名额明天到期，到期时间为 ${expiresText || '近期'}，还有不到 1 天。`;
     detail = '续订一次会从原到期日顺延 30 天；如果到期没有续订，名额会自动放出来。';
   }
 

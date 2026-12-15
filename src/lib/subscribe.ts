@@ -7,6 +7,7 @@ const SLOT_TOTAL_FALLBACK = 80;
 const DEFAULT_OK_MESSAGE = '确认邮件已发送，请在 24 小时内点击邮件里的链接完成订阅。';
 const DEFAULT_ERROR_MESSAGE = '订阅没有成功，请稍后再试。';
 const INVALID_EMAIL_MESSAGE = '请输入有效的邮箱地址。';
+export const SUBSCRIBE_PAUSED_MESSAGE = '订阅刊正在准备中，订阅暂未开放。';
 
 type SubscribePayload = {
   ok?: boolean;
@@ -46,6 +47,7 @@ export function bootSubscribe(): void {
   const button = form.querySelector<HTMLButtonElement>('[data-subscribe-button]');
   if (!input || !button) return;
   form.dataset.subscribeBound = 'true';
+  const paused = form.dataset.subscribePaused === 'true';
 
   const remainingEl = form.querySelector<HTMLElement>('[data-subscribe-remaining]');
   const limitEl = form.querySelector<HTMLElement>('[data-subscribe-limit]');
@@ -59,6 +61,11 @@ export function bootSubscribe(): void {
   let statusTicket = 0;
 
   const renderButton = () => {
+    if (paused) {
+      button.disabled = true;
+      button.textContent = '准备中';
+      return;
+    }
     if (busy) {
       button.disabled = true;
       button.textContent = '发送中…';
@@ -76,7 +83,7 @@ export function bootSubscribe(): void {
   const renderSlots = () => {
     if (limitEl) limitEl.textContent = String(limit);
     if (remainingEl) remainingEl.textContent = remaining === null ? '—' : String(remaining);
-    slotsEl?.classList.toggle('is-empty', remaining !== null && remaining <= 0);
+    slotsEl?.classList.toggle('is-empty', !paused && remaining !== null && remaining <= 0);
   };
 
   const setStatus = (message: string, tone: '' | 'ok' | 'error' = '') => {
@@ -103,7 +110,7 @@ export function bootSubscribe(): void {
       remaining = nextRemaining;
       if (nextLimit !== null && nextLimit > 0) limit = nextLimit;
       full = remaining <= 0;
-      form.classList.toggle('is-full', full);
+      form.classList.toggle('is-full', full && !paused);
       renderSlots();
       if (!busy) renderButton();
     } catch {
@@ -113,7 +120,7 @@ export function bootSubscribe(): void {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (busy || full) return;
+    if (paused || busy || full) return;
     const email = input.value.trim();
     if (!isValidEmail(email)) {
       setStatus(INVALID_EMAIL_MESSAGE, 'error');
@@ -147,6 +154,11 @@ export function bootSubscribe(): void {
     }
   });
 
+  if (paused) {
+    input.disabled = true;
+    form.classList.add('is-paused');
+    setStatus(SUBSCRIBE_PAUSED_MESSAGE);
+  }
   renderButton();
   renderSlots();
   void refreshStatus();

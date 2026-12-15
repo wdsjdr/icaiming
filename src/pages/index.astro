@@ -31,20 +31,20 @@ import IntroOverlay from '../components/animations/IntroOverlay.astro';
     <section class="subscribe-band" id="subscribe" aria-labelledby="subscribe-title">
       <div class="subscribe-copy">
         <p class="subscribe-kicker">SUBSCRIBE</p>
-        <h2 id="subscribe-title">偶尔写一封信。</h2>
-        <p class="subscribe-lede">订阅 IC Aiming 的信。名额 80 个，确认后保留 30 天，到期不续订会自动空出来。</p>
+        <h2 id="subscribe-title">订阅新番导视和每日新闻。</h2>
+        <p class="subscribe-lede">新番导视、每日新闻，还有之后加进来的内容，都会发到这个邮箱。一共 80 个名额，确认后保留 30 天，到期前会提醒续订。</p>
       </div>
-      <form class="subscribe-form" data-subscribe-form>
+      <form class="subscribe-form is-paused" data-subscribe-form data-subscribe-paused="true" aria-describedby="subscribe-paused-note">
         <div class="subscribe-row">
           <label class="subscribe-field">
             <span>邮箱</span>
-            <input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" />
+            <input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" disabled />
           </label>
-          <button class="button accent subscribe-button" type="submit" data-subscribe-button>订阅</button>
-          <span class="subscribe-slots" data-subscribe-slots>剩余 <strong data-subscribe-remaining>—</strong> / <span data-subscribe-limit>80</span></span>
+          <button class="button accent subscribe-button" type="submit" data-subscribe-button disabled>准备中</button>
+          <span class="subscribe-slots" data-subscribe-slots>剩余名额 <strong data-subscribe-remaining>—</strong> / <span data-subscribe-limit>80</span></span>
         </div>
         <div class="subscribe-hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off" /></div>
-        <p class="subscribe-status" data-subscribe-status role="status" aria-live="polite"></p>
+        <p class="subscribe-status" id="subscribe-paused-note" data-subscribe-status role="status" aria-live="polite">订阅刊正在准备中，订阅暂未开放。</p>
       </form>
     </section>
   </main>
@@ -117,6 +117,11 @@ import IntroOverlay from '../components/animations/IntroOverlay.astro';
   .subscribe-slots { display: inline-flex; align-items: center; height: 40px; font: 11px var(--font-mono); letter-spacing: .04em; color: var(--muted); white-space: nowrap; }
   .subscribe-slots strong { margin: 0 2px; font-weight: 500; color: var(--ink); }
   .subscribe-slots.is-empty strong { color: #9a4a3a; }
+  .subscribe-form.is-paused .subscribe-field > span,
+  .subscribe-form.is-paused .subscribe-slots { opacity: .6; }
+  .subscribe-form.is-paused .subscribe-field input { color: var(--muted); opacity: .65; cursor: not-allowed; }
+  .subscribe-form.is-paused .subscribe-field input::placeholder { color: color-mix(in srgb, var(--muted) 55%, transparent); }
+  .subscribe-form.is-paused .subscribe-slots strong { color: var(--muted); }
   .subscribe-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
   .subscribe-status { min-height: 1.2em; margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
   .subscribe-status.is-ok { color: var(--accent); }

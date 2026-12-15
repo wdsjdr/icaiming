@@ -196,7 +196,7 @@ test('renderSubscriptionNotice confirm keeps the paper layout and carries the un
     unsubscribeUrl,
   });
 
-  assert.equal(notice.subject, '确认订阅 IC Aiming 的信');
+  assert.equal(notice.subject, '确认订阅 IC Aiming 的订阅刊');
   assert.ok(notice.preheader.length > 0);
   assert.match(notice.html, /IC AIMING/);
   assert.match(notice.html, /#efede5/);
@@ -216,6 +216,7 @@ test('renderSubscriptionNotice confirm keeps the paper layout and carries the un
   assert.match(notice.html, /这封邮件由系统自动发出，是订阅相关的通知。/);
   assert.match(notice.html, /IC AIMING · SUBSCRIPTION/);
   assert.match(notice.html, /确认订阅/);
+  assert.match(notice.html, /新番导视、每日新闻/);
   assert.match(notice.html, /30 天/);
   assert.match(notice.html, /24 小时/);
   assert.equal(/display\s*:\s*(flex|grid)/i.test(notice.html), false);
@@ -243,7 +244,7 @@ test('renderSubscriptionNotice renew-3d shows the Chinese expiry date and button
     unsubscribeUrl,
   });
 
-  assert.equal(notice.subject, '你的订阅还有 3 天到期');
+  assert.equal(notice.subject, '你的订阅刊名额还有 3 天到期');
   assert.match(notice.html, /2026 年 12 月 18 日/);
   assert.match(notice.html, /续订 30 天/);
   assert.match(notice.html, /还有 3 天到期/);
@@ -267,7 +268,7 @@ test('renderSubscriptionNotice renew-1d says tomorrow and omits unsubscribe when
     expiresAt: '2026-12-16T02:00:00.000Z',
   });
 
-  assert.equal(notice.subject, '你的订阅明天到期');
+  assert.equal(notice.subject, '你的订阅刊名额明天到期');
   assert.match(notice.html, /2026 年 12 月 16 日/);
   assert.match(notice.html, /明天到期/);
   assert.match(notice.html, /续订 30 天/);
