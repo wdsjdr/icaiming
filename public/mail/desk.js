@@ -136,16 +136,14 @@ for (const tab of tabs) {
 
 async function loadHealth() {
   try {
-    const health = await api('/mail/api/health');
-    const from = (health && health.from) || {};
+    await api('/mail/api/health');
     const select = $('compose-from');
     const labels = { admin: 'Aiming', letter: 'IC Aiming' };
     select.textContent = '';
     for (const identity of ['admin', 'letter']) {
-      const address = from[identity] || `${identity}@icaiming.cn`;
       const option = document.createElement('option');
       option.value = identity;
-      option.textContent = `${labels[identity]} · ${address}`;
+      option.textContent = labels[identity];
       select.append(option);
     }
   } catch (error) {
