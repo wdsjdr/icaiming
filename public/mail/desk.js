@@ -586,7 +586,41 @@ function shortDate(value) {
   return date.toISOString().slice(0, 10);
 }
 
+const expiryFormatter = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+function expiryLabel(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return expiryFormatter.format(date);
+}
+
+function effectiveStatus(item) {
+  if (item.status === 'unsubscribed') return 'unsubscribed';
+  if (item.status === 'active' && item.expires_at && Date.parse(item.expires_at) > Date.now()) return 'active';
+  return 'expired';
+}
+
+const STATUS_LABELS = { active: '有效', expired: '已过期', unsubscribed: '已退订' };
+
+function renderSubscriberSlots(slots) {
+  const line = $('subscriber-slots');
+  if (!line) return;
+  if (!slots || typeof slots !== 'object') {
+    line.textContent = '';
+    return;
+  }
+  line.textContent = `名额 ${slots.limit}：有效 ${slots.active} · 待确认 ${slots.pending} · 剩余 ${slots.remaining}`;
+}
+
 function renderSubscribers(data) {
+  renderSubscriberSlots(data.slots);
+
   const container = $('subscriber-table');
   container.textContent = '';
   if (!data.items.length) {
@@ -598,25 +632,26 @@ function renderSubscribers(data) {
   const table = element('table', 'subscribers');
   const head = document.createElement('thead');
   const headRow = document.createElement('tr');
-  for (const label of ['邮箱', '称呼', '状态', '来源', '加入时间', '操作']) {
+  for (const label of ['邮箱', '称呼', '状态', '来源', '到期时间', '加入时间', '操作']) {
     headRow.append(element('th', null, label));
   }
   head.append(headRow);
 
   const body = document.createElement('tbody');
   for (const item of data.items) {
+    const state = effectiveStatus(item);
     const row = document.createElement('tr');
     row.append(cell(item.email), cell(item.name || '—'));
 
     const statusCell = document.createElement('td');
-    const badge = element('span', `badge ${item.status}`, item.status === 'active' ? '有效' : '已退订');
+    const badge = element('span', `badge is-${state}`, STATUS_LABELS[state] || state);
     statusCell.append(badge);
-    row.append(statusCell, cell(item.source || 'manual'), cell(shortDate(item.created_at)));
+    row.append(statusCell, cell(item.source || 'manual'), cell(expiryLabel(item.expires_at)), cell(shortDate(item.created_at)));
 
     const actions = element('td', 'actions');
-    const toggle = element('button', 'btn small ghost', item.status === 'active' ? '退订' : '恢复');
+    const toggle = element('button', 'btn small ghost', state === 'active' ? '退订' : '恢复');
     toggle.type = 'button';
-    toggle.addEventListener('click', () => changeStatus(item, toggle));
+    toggle.addEventListener('click', () => changeStatus(item, state, toggle));
     const remove = element('button', 'btn small danger', '删除');
     remove.type = 'button';
     remove.addEventListener('click', () => removeSubscriber(item));
@@ -645,9 +680,9 @@ async function loadSubscribers() {
     if (token !== subscriberState.token) return;
 
     renderSubscribers(data);
-    const counts = data.counts || { all: 0, active: 0, unsubscribed: 0 };
+    const counts = data.counts || { all: 0, active: 0, expired: 0, unsubscribed: 0 };
     const filterNote = subscriberState.q || subscriberState.status ? ` · 当前筛选 ${data.total} 位` : '';
-    setStatus(line, `共 ${counts.all} 位 · 有效 ${counts.active} · 已退订 ${counts.unsubscribed}${filterNote}`);
+    setStatus(line, `共 ${counts.all} 位 · 有效 ${counts.active} · 已过期 ${counts.expired || 0} · 已退订 ${counts.unsubscribed}${filterNote}`);
 
     const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
     $('subscriber-page-label').textContent = `第 ${data.page} / ${pages} 页 · 共 ${data.total} 位`;
@@ -659,14 +694,20 @@ async function loadSubscribers() {
   }
 }
 
-async function changeStatus(item, button) {
-  const next = item.status === 'active' ? 'unsubscribed' : 'active';
+async function changeStatus(item, state, button) {
+  const next = state === 'active' ? 'unsubscribed' : 'active';
+  const line = $('subscriber-status-line');
   button.disabled = true;
   try {
     await postJson('/mail/api/subscribers/status', { id: item.id, status: next });
     await loadSubscribers();
   } catch (error) {
-    handleError($('subscriber-status-line'), error);
+    if (error && error.status === 409) {
+      await loadSubscribers();
+      setStatus(line, (error && error.message) || '订阅名额已满，暂时无法恢复这个订阅。', 'is-error');
+      return;
+    }
+    handleError(line, error);
     button.disabled = false;
   }
 }
@@ -719,7 +760,7 @@ $('subscriber-import-file').addEventListener('change', async (event) => {
   try {
     const text = await file.text();
     $('subscriber-import-text').value = text;
-    setStatus(line, `已读入 ${file.name}，确认后点导入。`, 'is-ok');
+    setStatus(line, `已读取 ${file.name}，确认后点导入。`, 'is-ok');
   } catch {
     setStatus(line, '读不到这个文件。', 'is-error');
   }
@@ -740,8 +781,16 @@ $('subscriber-import').addEventListener('click', async () => {
   try {
     const result = await postJson('/mail/api/subscribers/import', { text, source: 'import' });
     const invalid = Array.isArray(result.invalid) ? result.invalid : [];
+    const full = Number(result.full) || 0;
     const detail = invalid.length ? `；无效 ${invalid.length} 条，例如：${invalid.slice(0, 5).join('、')}` : '';
-    setStatus(line, `新增 ${result.added} / 跳过 ${result.skipped} / 无效 ${invalid.length}${detail}`, result.added ? 'is-ok' : '');
+    const parts = [`新增 ${result.added}`, `跳过 ${result.skipped}`];
+    if (full > 0) parts.push(`名额已满未导入 ${full}`);
+    parts.push(`无效 ${invalid.length}`);
+    setStatus(
+      line,
+      `${parts.join(' / ')}${detail}`,
+      full > 0 ? 'is-error' : result.added ? 'is-ok' : '',
+    );
     textarea.value = '';
     subscriberState.page = 1;
     await loadSubscribers();

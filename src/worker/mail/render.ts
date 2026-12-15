@@ -296,3 +296,172 @@ export function renderLetter(input: LetterInput): { html: string; text: string; 
 
   return { html, text, preheader, date };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Subscription notices: confirmation and renewal reminders, sharing the letter paper look.
+// ---------------------------------------------------------------------------------------------
+
+export type SubscriptionNoticeKind = 'confirm' | 'renew-3d' | 'renew-1d';
+
+export interface SubscriptionNoticeInput {
+  kind: SubscriptionNoticeKind;
+  link: string;
+  expiresAt?: string;
+  unsubscribeUrl?: string;
+}
+
+const SUBSCRIPTION_SUBJECTS: Record<SubscriptionNoticeKind, string> = {
+  confirm: '确认订阅 IC Aiming 的信',
+  'renew-3d': '你的订阅还有 3 天到期',
+  'renew-1d': '你的订阅明天到期',
+};
+
+const SUBSCRIPTION_PREHEADERS: Record<SubscriptionNoticeKind, string> = {
+  confirm: '点一下按钮，确认订阅 IC Aiming 的信。',
+  'renew-3d': '订阅还有 3 天到期，续订可从原到期日顺延 30 天。',
+  'renew-1d': '订阅明天到期，续订可从原到期日顺延 30 天。',
+};
+
+export function renderSubscriptionNotice(
+  input: SubscriptionNoticeInput,
+): { subject: string; html: string; text: string; preheader: string } {
+  const kind = input.kind;
+  const subject = SUBSCRIPTION_SUBJECTS[kind];
+  const preheader = Array.from(SUBSCRIPTION_PREHEADERS[kind]).slice(0, PREHEADER_LIMIT).join('');
+  const link = String(input.link ?? '').trim();
+  const expiresDate = input.expiresAt ? new Date(input.expiresAt) : null;
+  const expiresText = expiresDate && !Number.isNaN(expiresDate.getTime()) ? formatChineseDate(expiresDate) : '';
+  const unsubscribeUrl = String(input.unsubscribeUrl ?? '').trim();
+  const unsubPrompt = kind === 'confirm' ? '不想再收到订阅邮件？' : '不想再收到提醒？';
+
+  let cta: string;
+  let intro: string;
+  let detail: string;
+  if (kind === 'confirm') {
+    cta = '确认订阅';
+    intro = '感谢你订阅 IC Aiming 的信。请点击下面的按钮确认订阅。';
+    detail = '确认后订阅保留 30 天，到期前会发信提醒你续订。如果你没有点过订阅，忽略这封信即可，占位会在 24 小时后自动释放。';
+  } else if (kind === 'renew-3d') {
+    cta = '续订 30 天';
+    intro = `你的订阅还有 3 天到期，到期时间为 ${expiresText || '近期'}。`;
+    detail = '续订一次会从原到期日顺延 30 天；如果到期没有续订，名额会自动放出来。';
+  } else {
+    cta = '续订 30 天';
+    intro = `你的订阅明天到期，到期时间为 ${expiresText || '近期'}，还有不到 1 天。`;
+    detail = '续订一次会从原到期日顺延 30 天；如果到期没有续订，名额会自动放出来。';
+  }
+
+  const ctaHtml = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px">
+                <tr>
+                  <td align="center" bgcolor="#4e6550" class="cta-cell" style="border-radius:4px;background:#4e6550">
+                    <a href="${escapeHtml(link)}" target="_blank" class="cta-link" style="display:inline-block;padding:12px 26px;font-family:${SERIF};font-size:15px;line-height:1.4;color:#ffffff;text-decoration:none;border-radius:4px">${escapeHtml(cta)}</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0 0 6px;font-family:${MONO};font-size:11px;line-height:1.7;color:#8f9184">如果按钮无法点击，请复制下面的链接到浏览器打开：</p>
+              <div class="url">${escapeHtml(link)}</div>`;
+
+  const bodyParts: string[] = [`<p>${escapeHtml(intro)}</p>`, ctaHtml, `<p>${escapeHtml(detail)}</p>`];
+  if (unsubscribeUrl) {
+    bodyParts.push(
+      `<p class="unsub">${unsubPrompt}<a href="${escapeHtml(unsubscribeUrl)}" target="_blank" style="color:#4e6550;text-decoration:underline">退订</a></p>`,
+    );
+  }
+  const bodyHtml = bodyParts.join('\n              ');
+
+  const date = formatChineseDate();
+  const html = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>${escapeHtml(subject)}</title>
+<style>
+  body { margin:0; padding:0; background:#efede5; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; color-scheme: light; }
+  table { border-collapse:collapse; mso-table-lspace:0pt; mso-table-rspace:0pt; }
+  td { padding:0; }
+  img { border:0; outline:none; text-decoration:none; -ms-interpolation-mode:bicubic; }
+
+  .preheader { display:none !important; visibility:hidden; opacity:0; color:transparent; height:0; width:0; max-height:0; max-width:0; overflow:hidden; font-size:1px; line-height:1px; mso-hide:all; }
+  .outer { width:100%; background:#efede5; }
+  .outer-pad { padding:36px 12px 44px; }
+  .card { width:600px; max-width:600px; background:#fdfcf8; border:1px solid #dddcd2; border-radius:5px; }
+  .pad { padding-left:46px; padding-right:46px; }
+  .masthead { padding-top:28px; }
+  .wordmark { font-family:${MONO}; font-size:11px; font-weight:600; letter-spacing:.34em; color:#4e6550; }
+  .date { font-family:${MONO}; font-size:10px; letter-spacing:.12em; color:#8f9184; }
+  .rule { height:1px; background:#dddcd2; font-size:0; line-height:0; }
+  .rule-thin { height:1px; background:#e6e4d9; font-size:0; line-height:0; }
+
+  .subject { margin:40px 0 0; font-family:${SERIF}; font-size:29px; line-height:1.35; font-weight:400; color:#2f352e; letter-spacing:-.01em; }
+  .body { margin-top:20px; font-family:${SERIF}; font-size:16px; line-height:1.95; color:#2f352e; }
+  .body p { margin:0 0 20px; }
+  .cta-cell { border-radius:4px; }
+  .cta-link { display:inline-block; padding:12px 26px; font-family:${SERIF}; font-size:15px; line-height:1.4; color:#ffffff; text-decoration:none; border-radius:4px; }
+  .url { margin:0 0 20px; font-family:${MONO}; font-size:12px; line-height:1.7; color:#4e6550; word-break:break-all; }
+  .unsub { margin:26px 0 0; font-family:${MONO}; font-size:11px; line-height:1.8; color:#8f9184; }
+  .unsub a { color:#4e6550; text-decoration:underline; }
+
+  .foot { padding-top:34px; padding-bottom:30px; }
+  .foot-text { margin-top:14px; font-family:${MONO}; font-size:9.5px; line-height:1.8; letter-spacing:.08em; color:#8f9184; }
+  .foot-muted { margin-top:4px; color:#a8a99c; }
+
+  @media only screen and (max-width:620px) {
+    .outer-pad { padding:0 !important; }
+    .card { width:100% !important; max-width:100% !important; border:0 !important; border-radius:0 !important; }
+    .pad { padding-left:24px !important; padding-right:24px !important; }
+    .masthead { padding-top:24px !important; }
+    .subject { margin-top:32px !important; font-size:24px !important; }
+    .body { font-size:15.5px !important; line-height:1.9 !important; }
+    .date { display:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="preheader">${escapeHtml(preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="outer">
+  <tr>
+    <td align="center" class="outer-pad">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="card">
+        <tr>
+          <td class="pad masthead">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td align="left" class="wordmark">IC AIMING</td>
+                <td align="right" class="date">${escapeHtml(date)}</td>
+              </tr>
+            </table>
+            <div class="rule" style="margin-top:18px"></div>
+          </td>
+        </tr>
+        <tr>
+          <td class="pad">
+            <h1 class="subject">${escapeHtml(subject)}</h1>
+            <div class="body">
+              ${bodyHtml}
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="pad foot">
+            <div class="rule-thin"></div>
+            <div class="foot-text">这封邮件由系统自动发出，是订阅相关的通知。</div>
+            <div class="foot-text foot-muted">IC AIMING · SUBSCRIPTION</div>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>`;
+
+  const textLines: string[] = [subject, '', intro, `${cta}：${link}`, detail];
+  if (unsubscribeUrl) textLines.push('', `${unsubPrompt}退订：${unsubscribeUrl}`);
+  textLines.push('', '这封邮件由系统自动发出，是订阅相关的通知。', 'IC AIMING · SUBSCRIPTION');
+  const text = textLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+
+  return { subject, html, text, preheader };
+}

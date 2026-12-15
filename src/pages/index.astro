@@ -28,11 +28,31 @@ import IntroOverlay from '../components/animations/IntroOverlay.astro';
     <section class="section"><div class="section-label"><h2>最近写下的 <span class="small-en">LATEST NOTES</span></h2><a href="/blog">全部记录 ↗</a></div><div class="post-grid" data-latest-posts aria-live="polite"><p class="loading">正在读取文章…</p></div></section>
     <section class="section project-section"><div><p class="eyebrow">WORK IN PROGRESS</p><h2>一点点，<br />做出来。</h2><p class="muted">正在投入时间的项目。<br />记录每个从想法到实现的过程。</p></div><div data-projects class="project-list" aria-live="polite"><p class="loading">正在读取项目…</p></div></section>
     <section class="contact-band"><div><p class="eyebrow">LET'S CONNECT</p><h2>如果你也有个想法。</h2><p>欢迎交流，或者只是打声招呼。</p></div><a data-email-link class="button accent" href="/about#contact">写封邮件 <span>↗</span></a></section>
+    <section class="subscribe-band" id="subscribe" aria-labelledby="subscribe-title">
+      <div class="subscribe-copy">
+        <p class="subscribe-kicker">SUBSCRIBE</p>
+        <h2 id="subscribe-title">偶尔写一封信。</h2>
+        <p class="subscribe-lede">订阅 IC Aiming 的信。名额 80 个，确认后保留 30 天，到期不续订会自动空出来。</p>
+      </div>
+      <form class="subscribe-form" data-subscribe-form>
+        <div class="subscribe-row">
+          <label class="subscribe-field">
+            <span>邮箱</span>
+            <input type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" />
+          </label>
+          <button class="button accent subscribe-button" type="submit" data-subscribe-button>订阅</button>
+          <span class="subscribe-slots" data-subscribe-slots>剩余 <strong data-subscribe-remaining>—</strong> / <span data-subscribe-limit>80</span></span>
+        </div>
+        <div class="subscribe-hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off" /></div>
+        <p class="subscribe-status" data-subscribe-status role="status" aria-live="polite"></p>
+      </form>
+    </section>
   </main>
 </BaseLayout>
 <script>
   import { bootHeroStreams } from '../lib/hero-streams';
   import { bootPageScrollSoften } from '../lib/scroll-soften';
+  import { bootSubscribe } from '../lib/subscribe';
   // The flock is a hero backdrop, not a load-bearing asset: boot after the opening sequence and
   // only when this visitor wants motion.
   const root = document.documentElement;
@@ -45,6 +65,7 @@ import IntroOverlay from '../components/animations/IntroOverlay.astro';
   if (root.dataset.intro === 'play') window.addEventListener('introend', boot, { once: true });
   else boot();
   bootPageScrollSoften();
+  bootSubscribe();
 </script>
 <style>
   .home-lead { position: relative; }
@@ -80,6 +101,27 @@ import IntroOverlay from '../components/animations/IntroOverlay.astro';
   .tiny-cross { font-size: 22px; }
   .status-strip { border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 18px 0; color: var(--muted); font-size: 11px; }.status-strip .status-dot { margin-right: 9px; width: 4px; height: 4px; }.status-strip .mono { font-size: 9px; letter-spacing: .08em; }.status-right { display: flex; align-items: center; gap: 18px; }.status-saying { max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.explore { padding-top: 46px; }.small-en { font: 9px var(--font-mono); color: var(--muted); margin-left: 16px; letter-spacing: .07em; }.section-label>.mono { font-size: 10px; }.explore-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }.explore-card { padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); transition: transform .2s; }.explore-card:hover { transform: translateY(-4px); }.explore-top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 11px; }.explore-top .mono { font-size: 9px; letter-spacing: .06em; }.explore-card h3 { font-size: 19px; font-weight: 550; margin: 0 0 10px; }.explore-card p { font-size: 12px; color: var(--muted); margin: 0; }.card-art { height: 140px; position: relative; display: flex; align-items: center; justify-content: center; margin: 12px 0; }.journal { background: color-mix(in srgb, var(--surface) 65%, #b2a888 8%); }.paper-art span { font: italic 30px/1.15 var(--font-display); transform: rotate(-8deg); z-index: 1; }.paper-art i { width: 120px; height: 95px; background: color-mix(in srgb, var(--surface) 50%, transparent); position: absolute; border: 1px solid var(--line); transform: rotate(8deg); }.collection-art { gap: 6px; }.collection-art span { border: 1px solid var(--line); background: var(--surface); padding: 6px 15px; font-size: 24px; transform: rotate(-8deg); }.collection-art span:nth-child(2n) { transform: translateY(13px) rotate(9deg); }.lab { background: var(--soft); }.lab-art span { font-size: 110px; line-height: 1; color: var(--accent); }.lab-art i { position: absolute; font: 8px var(--font-mono); right: 0; bottom: 12px; color: var(--muted); }
   .project-section { display: grid; grid-template-columns: 1fr 1.5fr; gap: 60px; }.project-section h2 { font-size: 39px; font-weight: 500; letter-spacing: -.04em; line-height: 1.4; }.project-section>div>p.muted { font-size: 13px; }.project-list :global(.project-item) { padding: 24px 0; display: grid; gap: 12px; border-bottom: 1px solid var(--line); }.project-list :global(h3) { font-size: 22px; margin: 0; }.project-list :global(p) { color: var(--muted); font-size: 13px; }.project-list :global(.project-status) { font: 10px var(--font-mono); color: var(--accent); }.contact-band { margin: 20px 0 70px; padding: 40px; border: 1px solid var(--line); background: var(--soft); display: flex; justify-content: space-between; align-items: center; gap: 24px; border-radius: var(--radius); }.contact-band h2 { font-size: 28px; font-weight: 500; }.contact-band p:last-child { margin: 0; color: var(--muted); font-size: 13px; }
+  .subscribe-band { margin: 0 0 70px; padding-top: 40px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1.1fr; gap: 32px 60px; align-items: start; }
+  .subscribe-kicker { margin: 0 0 12px; font: 10px var(--font-mono); letter-spacing: .12em; color: var(--muted); }
+  .subscribe-band h2 { font-size: 28px; font-weight: 500; margin: 0 0 12px; }
+  .subscribe-lede { margin: 0; max-width: 38ch; font-size: 13px; line-height: 1.8; color: var(--muted); }
+  .subscribe-form { position: relative; display: grid; gap: 10px; min-width: 0; }
+  .subscribe-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+  .subscribe-field { display: grid; gap: 6px; flex: 1 1 220px; min-width: 0; }
+  .subscribe-field > span { font: 9px var(--font-mono); letter-spacing: .08em; color: var(--muted); }
+  .subscribe-field input { width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 8px 0; font: inherit; font-size: 14px; color: var(--ink); transition: border-color .2s; }
+  .subscribe-field input::placeholder { color: color-mix(in srgb, var(--muted) 72%, transparent); }
+  .subscribe-field input:focus { outline: none; border-color: var(--accent); }
+  .subscribe-button { height: 40px; padding-inline: 22px; white-space: nowrap; }
+  .subscribe-button:disabled { opacity: .55; transform: none; cursor: not-allowed; }
+  .subscribe-slots { display: inline-flex; align-items: center; height: 40px; font: 11px var(--font-mono); letter-spacing: .04em; color: var(--muted); white-space: nowrap; }
+  .subscribe-slots strong { margin: 0 2px; font-weight: 500; color: var(--ink); }
+  .subscribe-slots.is-empty strong { color: #9a4a3a; }
+  .subscribe-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .subscribe-status { min-height: 1.2em; margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .subscribe-status.is-ok { color: var(--accent); }
+  .subscribe-status.is-error { color: #9a4a3a; }
   @media(max-width: 900px) { .hero { gap: 30px; padding-top: 55px; }.hero h1 { font-size: 52px; }.small-en { display: none; }.explore-card { padding: 18px; }.collection-art span { padding: 4px 10px; } }
   @media(max-width: 700px) { .hero { grid-template-columns: 1fr; padding-top: 40px; gap: 35px; }.hero h1 { font-size: clamp(46px, 10vw, 66px); }.focus-art { max-width: 480px; width: 100%; margin-inline: auto; }.focus-grid { aspect-ratio: 1.4; }.hero-streams { --streams-opacity: .52; top: -18px; left: -14px; width: calc(100% + 28px); height: calc(100% + 26px); -webkit-mask-image: linear-gradient(100deg, transparent 0%, transparent 5%, rgb(0 0 0 / .2) 25%, #000 52%), linear-gradient(180deg, transparent 0, #000 6%, #000 90%, transparent 100%); mask-image: linear-gradient(100deg, transparent 0%, transparent 5%, rgb(0 0 0 / .2) 25%, #000 52%), linear-gradient(180deg, transparent 0, #000 6%, #000 90%, transparent 100%); }.status-right { display: none; }.explore-grid { grid-template-columns: 1fr; }.explore-card { display: grid; grid-template-columns: 1fr 120px; gap: 12px; }.explore-top { grid-column: 1/-1; }.card-art { grid-column: 2; grid-row: 2/4; height: 100px; margin: 0; }.explore-card h3 { align-self: end; margin: 0; }.explore-card p { grid-column: 1; }.collection-art { gap: 2px; }.collection-art span { padding: 3px 5px; font-size: 20px; }.lab-art span { font-size: 80px; }.lab-art i { display: none; }.project-section { grid-template-columns: 1fr; gap: 10px; }.project-section h2 br { display: none; }.contact-band { padding: 28px; flex-direction: column; align-items: start; }.contact-band h2 { font-size: 25px; } }
+  @media(max-width: 720px) { .subscribe-band { grid-template-columns: 1fr; gap: 22px; padding-top: 28px; margin-bottom: 54px; }.subscribe-band h2 { font-size: 25px; }.subscribe-field { flex-basis: 100%; }.subscribe-button { flex: 1 1 auto; }.subscribe-slots { height: 40px; } }
 </style>

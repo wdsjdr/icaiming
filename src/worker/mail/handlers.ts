@@ -32,6 +32,7 @@ import {
   setSubscriberStatus,
   type SubscriberStatus,
 } from './subscribers';
+import { getSlotUsage } from './subscriptions';
 
 const ROBOTS = 'noindex, nofollow';
 const PAGE_CSP = "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src 'self' data:; base-uri 'none'; form-action 'self'; object-src 'none'";
@@ -298,18 +299,23 @@ function intParam(value: string | null, fallback: number, min: number, max: numb
 
 async function handleSubscriberList(env: Env, url: URL): Promise<Response> {
   const statusParam = (url.searchParams.get('status') ?? '').trim();
-  const status = statusParam === 'active' || statusParam === 'unsubscribed' ? statusParam : undefined;
+  const status =
+    statusParam === 'active' || statusParam === 'expired' || statusParam === 'unsubscribed' ? statusParam : undefined;
   const page = intParam(url.searchParams.get('page'), 1, 1, 10_000);
   const pageSize = intParam(url.searchParams.get('pageSize'), 50, 1, 100);
+  const now = new Date();
+  const nowIso = now.toISOString();
 
   const list = await listSubscribers(env.MAIL_DB, {
     q: url.searchParams.get('q') ?? '',
     status,
     page,
     pageSize,
+    nowIso,
   });
-  const counts = await countSubscribers(env.MAIL_DB);
-  return json({ items: list.items, total: list.total, page: list.page, pageSize: list.pageSize, counts });
+  const counts = await countSubscribers(env.MAIL_DB, nowIso);
+  const slots = await getSlotUsage(env.MAIL_DB, nowIso);
+  return json({ items: list.items, total: list.total, page: list.page, pageSize: list.pageSize, slots, counts });
 }
 
 async function handleSubscriberImport(request: Request, env: Env): Promise<Response> {
@@ -320,8 +326,15 @@ async function handleSubscriberImport(request: Request, env: Env): Promise<Respo
 
   const source = typeof body.source === 'string' && body.source.trim() ? body.source.trim().slice(0, 40) : 'import';
   const parsed = parseSubscriberText(text);
-  const result = await importSubscribers(env.MAIL_DB, parsed.rows, source, new Date().toISOString());
-  return json({ added: result.added, skipped: result.skipped, invalid: parsed.invalid, total: parsed.rows.length });
+  const nowIso = new Date().toISOString();
+  const result = await importSubscribers(env.MAIL_DB, parsed.rows, source, nowIso, parsed.invalid);
+  return json({
+    added: result.added,
+    skipped: result.skipped,
+    invalid: result.invalid,
+    full: result.full,
+    total: parsed.rows.length,
+  });
 }
 
 async function handleSubscriberStatus(request: Request, env: Env): Promise<Response> {
@@ -331,8 +344,9 @@ async function handleSubscriberStatus(request: Request, env: Env): Promise<Respo
   const status = body.status === 'active' || body.status === 'unsubscribed' ? (body.status as SubscriberStatus) : null;
   if (!status) return fail('状态不正确', 400, 'BAD_STATUS');
 
-  const changes = await setSubscriberStatus(env.MAIL_DB, id, status);
-  if (!changes) return fail('订阅者不存在', 404, 'NOT_FOUND');
+  const outcome = await setSubscriberStatus(env.MAIL_DB, id, status, new Date().toISOString());
+  if (outcome === 'full') return fail('订阅名额已满，暂时无法恢复这个订阅。', 409, 'SUBSCRIPTION_FULL');
+  if (outcome === 'not-found') return fail('订阅者不存在', 404, 'NOT_FOUND');
   return json({ ok: true });
 }
 
@@ -344,10 +358,12 @@ async function handleSubscriberDelete(env: Env, rawId: string): Promise<Response
   return json({ ok: true });
 }
 
-async function handleSubscriberExport(env: Env): Promise<Response> {
-  const rows = await exportRows(env.MAIL_DB);
-  const lines = ['email,name,status,created_at'];
-  for (const row of rows) lines.push([row.email, row.name, row.status, row.created_at].map(escapeCsvField).join(','));
+async function handleSubscriberExport(env: Env, nowIso: string): Promise<Response> {
+  const rows = await exportRows(env.MAIL_DB, nowIso);
+  const lines = ['email,name,status,expires_at,created_at'];
+  for (const row of rows) {
+    lines.push([row.email, row.name, row.status, row.expires_at ?? '', row.created_at].map(escapeCsvField).join(','));
+  }
   const date = new Date().toISOString().slice(0, 10);
   return new Response(`\uFEFF${lines.join('\r\n')}\r\n`, {
     headers: {
@@ -588,8 +604,16 @@ async function handleUnsubscribe(request: Request, env: Env, url: URL): Promise<
 
   if (!email) return unsubscribePage('链接无效', '这个退订链接无法识别，可能已经过期。', 400);
   const changed = await markUnsubscribed(env.MAIL_DB, email);
-  if (!changed) return unsubscribePage('没有找到订阅', '这个邮箱不在订阅名单里，无需退订。', 404);
-  return unsubscribePage('已退订', `${email} 已经从未订阅名单中移除，以后不会再收到信件。`);
+  if (!changed) {
+    // A pending signup has a reservation but no subscriber row yet; clicking the link in the
+    // confirmation email should release that hold right away.
+    const removed = await env.MAIL_DB.prepare('DELETE FROM subscription_reservations WHERE email = ?').bind(email).run();
+    if ((removed.meta.changes ?? 0) > 0) {
+      return unsubscribePage('已取消订阅', `${email} 的订阅申请已取消，不会收到确认邮件。`);
+    }
+    return unsubscribePage('没有找到订阅', '这个邮箱不在订阅名单里，无需退订。', 404);
+  }
+  return unsubscribePage('已退订', `${email} 已从订阅名单中移除，以后不会再收到信件。`);
 }
 
 async function handleApi(request: Request, env: Env, url: URL): Promise<Response> {
@@ -639,7 +663,7 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
     }
     if (param === 'export') {
       if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed('GET, HEAD');
-      return handleSubscriberExport(env);
+      return handleSubscriberExport(env, new Date().toISOString());
     }
     if (method === 'DELETE') return handleSubscriberDelete(env, param);
     return fail('接口不存在', 404, 'NOT_FOUND');

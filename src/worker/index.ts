@@ -2,6 +2,7 @@ import type { Env } from '../server/r2';
 import type { Handler } from './shared';
 import { answerbook, collection, dailyNews, hotboard, postBySlug, postList } from './handlers/api';
 import { contact } from './handlers/contact';
+import { subscribe } from './handlers/subscribe';
 import { mail } from './mail/handlers';
 import { articleShellBlocked, blogPost } from './handlers/blog';
 import { dailyImage, media, animeImage } from './handlers/media';
@@ -17,6 +18,7 @@ const routes: { pattern: RegExp; handler: Handler; methods?: string[] }[] = [
   { pattern: /^\/api\/hotboard$/, handler: hotboard },
   { pattern: /^\/api\/daily-news$/, handler: dailyNews },
   { pattern: /^\/api\/contact$/, handler: contact, methods: ['POST'] },
+  { pattern: /^(?:\/api\/subscribe(?:\/status)?|\/api\/internal\/mail-maintenance|\/subscribe\/(?:confirm|renew))$/, handler: subscribe, methods: ['GET', 'HEAD', 'POST'] },
   // The mail desk owns every /mail path (page, assets, API, unsubscribe); keep it ahead of /api/:collection.
   { pattern: /^\/mail(?:\/.*)?$/, handler: mail, methods: ['GET', 'HEAD', 'POST', 'DELETE'] },
   { pattern: /^\/api\/([^/]+)$/, handler: collection },

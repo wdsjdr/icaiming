@@ -51,7 +51,7 @@ test('wrangler.toml cron triggers match the schedule map exactly', () => {
 test('each cron runs the intended tasks and every task is reachable by name', () => {
   const names = (cron: string) => schedule.get(cron)!.map((task) => task.name);
   assert.deepEqual(names('0 */6 * * *'), ['runRankings', 'runHotboard', 'runSteamDeals']);
-  assert.deepEqual(names('0 1 * * *'), ['runEpic', 'runAaModels', 'runCapabilities']);
+  assert.deepEqual(names('0 1 * * *'), ['runEpic', 'runAaModels', 'runCapabilities', 'runSubscriptionMaintenance']);
   assert.deepEqual(names('30 1 * * *'), ['runSaying', 'runAnilistAnime']);
   assert.deepEqual(names('0 14 * * *'), ['runDailyNews']);
   assert.deepEqual(names('30 15 * * *'), ['runDailyNews', 'runAnimeImages']);

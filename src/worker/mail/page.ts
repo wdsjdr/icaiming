@@ -145,10 +145,12 @@ export function mailPage(): string {
               <select id="subscriber-status">
                 <option value="">全部</option>
                 <option value="active">有效</option>
+                <option value="expired">已过期</option>
                 <option value="unsubscribed">已退订</option>
               </select>
             </label>
           </div>
+          <p class="subscriber-slots" id="subscriber-slots"></p>
           <p class="status" id="subscriber-status-line" role="status" aria-live="polite"></p>
           <div class="table-wrap" id="subscriber-table"></div>
           <div class="pager">
@@ -160,7 +162,7 @@ export function mailPage(): string {
 
         <div class="panel">
           <h2>批量导入</h2>
-          <p class="muted">每行一个邮箱，或 <code>email,name</code>；也接受带 <code>email</code> 表头的 CSV。</p>
+          <p class="muted">每行一个邮箱，或 <code>email,name</code>；也接受带 <code>email</code> 表头的 CSV。导入的邮箱同样计入 80 个名额，每个默认 30 天有效期。</p>
           <label class="field inline">
             <span>从文件</span>
             <input id="subscriber-import-file" type="file" accept=".csv,.txt,text/csv,text/plain">

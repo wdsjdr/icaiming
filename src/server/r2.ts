@@ -14,6 +14,7 @@ export interface Env {
   RESEND_SMTP_KEY?: string;
   MAIL_FROM_ADMIN?: string;
   MAIL_FROM_LETTER?: string;
+  MAIL_MAINTENANCE_TOKEN?: string;
 }
 export class HttpError extends Error {
   constructor(public status: number, message: string, public code?: string) { super(message); }

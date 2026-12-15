@@ -1,7 +1,9 @@
-import type { R2Bucket } from '@cloudflare/workers-types';
+import type { Fetcher, R2Bucket } from '@cloudflare/workers-types';
 
 export interface Env {
   CONTENT_BUCKET: R2Bucket;
+  MAIN_WORKER: Fetcher;
+  MAIL_MAINTENANCE_TOKEN?: string;
   UAPI_KEY?: string;
   RUN_TOKEN?: string;
   AA_API_KEY?: string;
