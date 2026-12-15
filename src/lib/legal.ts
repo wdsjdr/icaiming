@@ -15,7 +15,7 @@ export interface LegalDocument { slug: LegalSlug; code: string; title: LegalText
 export const LEGAL = {
   effective: '2026-10-13',
   updated: '2026-12-15',
-  email: '3043927908@qq.com',
+  email: 'contact@icaiming.cn',
   site: 'https://www.icaiming.cn',
   copyrightStart: 2026,
   operator: { zh: 'IC Aiming 站长（个人开发者）', en: 'the webmaster of IC Aiming (an individual developer)' },
