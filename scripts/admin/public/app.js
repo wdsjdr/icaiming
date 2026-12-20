@@ -1182,6 +1182,7 @@ views.resume = async (view) => {
     const element = document.createElement('div');
     element.className = 'item-card';
     element.dataset.item = '';
+    element._points = Array.isArray(entry.points) ? entry.points : [];
     element.innerHTML = `
       <div class="grid-2">
         <label class="field"><span>职位 / 学位</span><input data-key="title" value="${esc(entry.title || '')}"></label>
@@ -1220,9 +1221,11 @@ views.resume = async (view) => {
     organization: element.querySelector('[data-key="organization"]').value.trim(),
     period: element.querySelector('[data-key="period"]').value.trim(),
     description: element.querySelector('[data-key="description"]').value.trim(),
+    points: element._points || [],
   }));
   const saveResume = async () => await act(async () => {
     await api('/api/collections/resume', { method: 'PUT', json: { value: {
+      ...value,
       name: val('rs-name'),
       title: val('rs-title'),
       summary: document.getElementById('rs-summary').value.trim(),

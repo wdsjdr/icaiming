@@ -98,11 +98,45 @@ export const dailyNewsSchema = z.object({
   updatedAt: z.string().nullable().default(null),
   dates: z.array(date).default([]),
 });
+const resumePointSchema = z.object({
+  label: z.string().default(''),
+  text: z.string().min(1),
+});
+const resumeEntrySchema = z.object({
+  title: z.string(),
+  organization: z.string(),
+  period: z.string(),
+  description: z.string().default(''),
+  points: z.array(resumePointSchema).default([]),
+});
+const resumeLinkSchema = z.object({
+  label: z.string(),
+  value: z.string(),
+  href: z.string().nullable().default(null),
+});
+const resumeSkillGroupSchema = z.object({
+  title: z.string(),
+  items: z.array(z.string().min(1)).default([]),
+});
+const resumeHonorSchema = z.object({
+  period: z.string().default(''),
+  title: z.string(),
+  detail: z.string().default(''),
+});
+const resumeEvaluationSchema = z.object({
+  title: z.string(),
+  text: z.string().min(1),
+});
 export const resumeSchema = z.object({
   name: z.string(), title: z.string(), summary: z.string(),
-  skills: z.array(z.string()),
-  experience: z.array(z.object({ title: z.string(), organization: z.string(), period: z.string(), description: z.string() })),
-  education: z.array(z.object({ title: z.string(), organization: z.string(), period: z.string(), description: z.string() })),
+  links: z.array(resumeLinkSchema).default([]),
+  skills: z.array(z.string()).default([]),
+  skillGroups: z.array(resumeSkillGroupSchema).default([]),
+  experience: z.array(resumeEntrySchema).default([]),
+  practice: z.array(resumeEntrySchema).default([]),
+  education: z.array(resumeEntrySchema).default([]),
+  honors: z.array(resumeHonorSchema).default([]),
+  evaluation: z.array(resumeEvaluationSchema).default([]),
   pdf: z.string().regex(/^resume\/[a-zA-Z0-9_-]+\.pdf$/).nullable().default(null),
 });
 export type Profile = z.infer<typeof profileSchema>;

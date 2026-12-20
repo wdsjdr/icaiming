@@ -128,19 +128,129 @@ function answerbook() {
   });
 }
 async function resume() {
-  const target = document.querySelector('[data-resume]'); if (!target) return;
+  const target = document.querySelector<HTMLElement>('[data-resume]'); if (!target) return;
   try {
     const data = await fetchData<Resume>('resume');
-    target.replaceChildren(node('h2', `${data.name} · ${data.title}`), node('p', data.summary, 'resume-summary'));
-    const download = data.pdf ? link(`/media/${data.pdf}`, '下载 PDF ↓', 'button') : node('p', 'PDF 简历尚未提供。完整资料整理后会在这里开放下载。', 'empty-state');
-    target.append(download);
-    for (const [label, entries] of [['工作与项目经历', data.experience], ['教育背景', data.education]] as const) {
-      const block = node('section', '', 'resume-block'); block.append(node('h2', label));
-      if (!entries.length) block.append(node('p', '资料整理中。', 'muted'));
-      for (const entry of entries) { const item = node('div', '', 'timeline-item'); item.append(node('span', entry.period, 'eyebrow'), node('h3', `${entry.title} · ${entry.organization}`), node('p', entry.description)); block.append(item); }
-      target.append(block);
+    const sheet = node('article', '', 'resume-sheet');
+
+    const hero = node('header', '', 'resume-hero');
+    const heroTop = node('div', '', 'resume-hero-top');
+    heroTop.append(node('p', 'Curriculum Vitae', 'eyebrow'), node('span', 'Résumé · IC Aiming', 'resume-stamp'));
+    hero.append(heroTop, node('h2', data.name, 'resume-name'), node('p', data.title, 'resume-role'), node('p', data.summary, 'resume-summary'));
+    if (data.links.length) {
+      const links = node('ul', '', 'resume-links');
+      for (const item of data.links) {
+        const li = node('li', '', 'resume-link-item');
+        li.append(node('span', item.label, 'resume-link-label'));
+        li.append(item.href ? link(item.href, item.value, 'resume-link') : node('span', item.value, 'resume-link'));
+        links.append(li);
+      }
+      hero.append(links);
     }
-    const skills = node('section', '', 'resume-block'); skills.append(node('h2', '技能与工具'), data.skills.length ? tags(data.skills) : node('p', '技能资料整理中。', 'muted')); target.append(skills);
+    sheet.append(hero);
+
+    const grid = node('div', '', 'resume-grid');
+    const rail = node('div', '', 'resume-rail');
+    const main = node('div', '', 'resume-main');
+    let sectionNo = 0;
+    const section = (title: string): HTMLElement => {
+      const block = node('section', '', 'resume-section');
+      const head = node('div', '', 'resume-section-head');
+      sectionNo += 1;
+      head.append(node('span', String(sectionNo).padStart(2, '0'), 'resume-section-no'), node('h3', title, 'resume-section-title'));
+      block.append(head);
+      return block;
+    };
+    const renderPoints = (points: Resume['experience'][number]['points']): HTMLElement => {
+      const list = node('ul', '', 'resume-points');
+      for (const point of points) {
+        const li = node('li', '', 'resume-point');
+        if (point.label) li.append(node('span', point.label, 'resume-point-label'));
+        li.append(node('p', point.text, 'resume-point-text'));
+        list.append(li);
+      }
+      return list;
+    };
+    const renderEntry = (entry: Resume['experience'][number]): HTMLElement => {
+      const item = node('div', '', 'resume-entry');
+      const head = node('div', '', 'resume-entry-head');
+      const heading = node('div', '', 'resume-entry-heading');
+      heading.append(node('h4', entry.title, 'resume-entry-title'));
+      if (entry.organization) heading.append(node('p', entry.organization, 'resume-entry-org'));
+      head.append(heading);
+      if (entry.period) head.append(node('span', entry.period, 'resume-entry-period'));
+      item.append(head);
+      if (entry.description) item.append(node('p', entry.description, 'resume-entry-desc'));
+      if (entry.points?.length) item.append(renderPoints(entry.points));
+      return item;
+    };
+    const fillEntries = (block: HTMLElement, entries: Resume['experience']) => {
+      if (!entries.length) { block.append(node('p', '资料整理中。', 'muted')); return; }
+      for (const entry of entries) block.append(renderEntry(entry));
+    };
+
+    const education = section('教育背景');
+    if (data.education.length) { for (const entry of data.education) education.append(renderEntry(entry)); }
+    else education.append(node('p', '教育背景整理中。', 'muted'));
+    rail.append(education);
+
+    const skills = section('专业技能');
+    if (data.skillGroups.length) {
+      for (const group of data.skillGroups) {
+        const wrap = node('div', '', 'skill-group');
+        wrap.append(node('h4', group.title, 'skill-group-title'));
+        const list = node('ul', '', 'skill-list');
+        for (const item of group.items) list.append(node('li', item));
+        wrap.append(list);
+        skills.append(wrap);
+      }
+    } else if (data.skills.length) skills.append(tags(data.skills));
+    else skills.append(node('p', '技能资料整理中。', 'muted'));
+    rail.append(skills);
+
+    if (data.honors.length) {
+      const honors = section('荣誉与证书');
+      const list = node('ul', '', 'honor-list');
+      for (const honor of data.honors) {
+        const li = node('li', '', 'honor-item');
+        if (honor.period) li.append(node('span', honor.period, 'honor-period'));
+        const body = node('div', '', 'honor-body');
+        body.append(node('span', honor.title, 'honor-title'));
+        if (honor.detail) body.append(node('span', honor.detail, 'honor-detail'));
+        li.append(body);
+        list.append(li);
+      }
+      honors.append(list);
+      rail.append(honors);
+    }
+
+    const experience = section('项目经历');
+    fillEntries(experience, data.experience);
+    main.append(experience);
+
+    if (data.practice.length) {
+      const practice = section('实践与运维');
+      fillEntries(practice, data.practice);
+      main.append(practice);
+    }
+    if (data.evaluation.length) {
+      const evaluation = section('自我评价');
+      const cards = node('div', '', 'eval-grid');
+      for (const item of data.evaluation) {
+        const card = node('div', '', 'eval-item');
+        card.append(node('h4', item.title, 'eval-title'), node('p', item.text, 'eval-text'));
+        cards.append(card);
+      }
+      evaluation.append(cards);
+      main.append(evaluation);
+    }
+
+    grid.append(rail, main);
+    sheet.append(grid);
+    target.replaceChildren(sheet);
+
+    const downloadSlot = document.querySelector<HTMLElement>('[data-resume-download]');
+    if (downloadSlot) downloadSlot.replaceChildren(...(data.pdf ? [link(`/media/${data.pdf}`, '下载 PDF ↓', 'button')] : []));
   } catch (error) { recover(target, resume, error); }
 }
 
