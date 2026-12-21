@@ -216,7 +216,7 @@ test('renderSubscriptionNotice confirm keeps the paper layout and carries the un
   assert.match(notice.html, /这封邮件由系统自动发出，是订阅相关的通知。/);
   assert.match(notice.html, /IC AIMING · SUBSCRIPTION/);
   assert.match(notice.html, /确认订阅/);
-  assert.match(notice.html, /新番导视、每日新闻/);
+  assert.match(notice.html, /新番导视、每日一图/);
   assert.match(notice.html, /30 天/);
   assert.match(notice.html, /24 小时/);
   assert.equal(/display\s*:\s*(flex|grid)/i.test(notice.html), false);

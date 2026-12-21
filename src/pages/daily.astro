@@ -1,15 +1,15 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
-<BaseLayout title="每日新闻 — IC Aiming" description="一天一张新闻图，加上本周番剧时间表、一张随机二次元图和正在限免的游戏。" section="daily">
+<BaseLayout title="每日一图 — IC Aiming" description="一张随机插画，加上本周番剧时间表、本季新番和正在限免的游戏。" section="daily">
   <section class="daily-hero" data-daily-hero data-scroll-soften aria-labelledby="daily-title">
     <span class="hero-backdrop" data-hero-backdrop aria-hidden="true"></span>
     <div class="daily-hero-inner shell">
       <div class="hero-copy">
         <p class="eyebrow"><span class="status-dot"></span>05 / DAILY</p>
         <h1 id="daily-title">Daily</h1>
-        <p class="daily-zh">每日新闻</p>
-        <div class="hero-caption"><span class="caption-line"></span><p>一天一张新闻图，加上本周番剧时间表、一张随机二次元图和正在限免的游戏。</p></div>
+        <p class="daily-zh">每日一图</p>
+        <div class="hero-caption"><span class="caption-line"></span><p>一张随机插画，加上本周番剧时间表、本季新番和正在限免的游戏。</p></div>
       </div>
       <figure class="hero-art">
         <a class="hero-frame" data-hero-frame target="_blank" rel="noopener" title="在新标签页打开原图">
@@ -21,38 +21,19 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         </figcaption>
       </figure>
     </div>
-    <a class="scroll-cue" href="#today" aria-label="向下查看今日新闻">
-      <span class="mono">TODAY</span>
+    <a class="scroll-cue" href="#anime" aria-label="向下查看本周番剧">
+      <span class="mono">ANIME</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
     </a>
   </section>
 
   <main id="main" class="shell daily-main">
   <nav class="daily-nav" aria-label="本页分区" data-daily-nav-bar>
-    <a href="#today" data-daily-nav="today" aria-current="true">今日<span>TODAY</span></a>
-    <a href="#anime" data-daily-nav="anime">番剧<span>ANIME</span></a>
+    <a href="#anime" data-daily-nav="anime" aria-current="true">番剧<span>ANIME</span></a>
     <a href="#games" data-daily-nav="games">游戏<span>GAMES</span></a>
   </nav>
 
-  <section class="daily-section" id="today">
-    <div class="section-label"><h2>今日新闻<span class="small-en">NEWS</span></h2></div>
-    <div class="daily" data-daily>
-      <div class="daily-viewer">
-        <div class="daily-viewer-head"><span class="eyebrow" data-daily-label>选择日期查看</span><span class="daily-head-links"><a class="small-link" href="https://uapis.cn" target="_blank" rel="noopener noreferrer">来源：UAPI ↗</a><a class="small-link" data-daily-link hidden>打开原图 ↗</a></span></div>
-        <div class="daily-frame" data-daily-frame><p class="muted">归档从今天开始，日历会随每日抓取逐步填满。</p></div>
-      </div>
-      <div class="daily-calendar is-collapsed">
-        <div class="calendar-strip-head"><span class="eyebrow">最近 7 天</span><button class="calendar-toggle" type="button" data-cal-toggle aria-expanded="false">展开月历</button></div>
-        <div class="calendar-strip" data-cal-strip aria-label="最近 7 天"></div>
-        <div class="calendar-month">
-          <div class="calendar-head"><button class="icon-button" type="button" data-cal-prev aria-label="上一个月">‹</button><span class="calendar-title" data-cal-title>—</span><button class="icon-button" type="button" data-cal-next aria-label="下一个月">›</button></div>
-          <div class="calendar-week" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
-          <div class="calendar-grid" data-cal-grid aria-live="polite"></div>
-        </div>
-        <p class="calendar-note mono">NEWS IS NOT TRENDING. ONE IMAGE A DAY.</p>
-      </div>
-    </div>
-  </section>
+  {/* 今日新闻暂时屏蔽，恢复时放回本 section 并恢复 worker 的 /api/daily-news 与 /daily-image 路由 */}
 
   <section class="daily-section" id="anime">
     <div class="section-label"><h2>本周番剧<span class="small-en">ON AIR</span></h2><span class="anime-tools"><span class="mono muted" data-anime-meta></span><button class="adult-toggle" type="button" data-adult-toggle aria-pressed="false" title="点击显示成人向条目（需确认）"><span class="adult-toggle-track" aria-hidden="true"><span class="adult-toggle-knob"></span></span>含成人内容</button></span></div>

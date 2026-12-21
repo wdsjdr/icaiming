@@ -14,7 +14,7 @@ export { animeGallery } from './gallery';
 
 /** 每日页（src/pages/daily.astro）入口：新闻日历、番剧、二次元图、限时免费与 Steam 折扣。 */
 export function initDailyPage() {
-  if (!document.querySelector('[data-daily]')) return;
+  if (!document.querySelector('[data-daily-hero]')) return;
   dailyNav();
   gameTabs();
   initAdultToggle();

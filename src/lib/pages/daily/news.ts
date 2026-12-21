@@ -43,10 +43,10 @@ export async function dailyNews() {
     [vy, vm] = value.split('-').map(Number);
     if (frame) {
       const image = node('img', '', 'daily-image') as HTMLImageElement;
-      image.src = `/daily-image/${value}`; image.alt = `${value} 每日新闻`; image.loading = 'lazy';
+      image.src = `/daily-image/${value}`; image.alt = `${value} 每日一图`; image.loading = 'lazy';
       frame.replaceChildren(image);
     }
-    if (label) label.textContent = `${value} 每日新闻`;
+    if (label) label.textContent = `${value} 每日一图`;
     if (linkEl) { linkEl.href = `/daily-image/${value}`; linkEl.removeAttribute('hidden'); }
     render();
   };
@@ -65,7 +65,7 @@ export async function dailyNews() {
       button.type = 'button';
       if (value === selected) button.classList.add('is-selected');
       if (value > today) button.disabled = true;
-      else if (available.has(value)) { button.classList.add('has'); button.setAttribute('aria-label', `${value} 有新闻图`); button.addEventListener('click', () => show(value)); }
+      else if (available.has(value)) { button.classList.add('has'); button.setAttribute('aria-label', `${value} 有每日一图`); button.addEventListener('click', () => show(value)); }
       else button.disabled = true;
       cells.push(button);
     }
@@ -87,7 +87,7 @@ export async function dailyNews() {
       button.type = 'button';
       button.append(node('span', back === 0 ? '今天' : `周${WEEK[date.getUTCDay()]}`, 'strip-week'), node('span', String(date.getUTCDate()), 'strip-num'));
       if (value === selected) button.classList.add('is-selected');
-      if (available.has(value)) { button.classList.add('has'); button.setAttribute('aria-label', `${value} 有新闻图`); button.addEventListener('click', () => show(value)); }
+      if (available.has(value)) { button.classList.add('has'); button.setAttribute('aria-label', `${value} 有每日一图`); button.addEventListener('click', () => show(value)); }
       else button.disabled = true;
       buttons.push(button);
     }

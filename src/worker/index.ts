@@ -1,29 +1,29 @@
 import type { Env } from '../server/r2';
 import type { Handler } from './shared';
-import { answerbook, collection, dailyNews, hotboard, postBySlug, postList } from './handlers/api';
+import { answerbook, collection, hotboard, postBySlug, postList } from './handlers/api';
 import { contact } from './handlers/contact';
 import { subscribe } from './handlers/subscribe';
 import { mail } from './mail/handlers';
 import { articleShellBlocked, blogPost } from './handlers/blog';
-import { dailyImage, media, animeImage } from './handlers/media';
+import { media, animeImage } from './handlers/media';
 import { rss, sitemap } from './handlers/feeds';
 
 // Order matters: fixed /api paths must come before the generic /api/:collection route.
 // Captured groups are passed to handlers still percent-encoded; each handler decodes what it needs.
 // Methods default to read-only; the contact form is the only route that accepts a POST body.
+// 每日新闻暂时屏蔽：/api/daily-news 会落到通用 /api/:collection 返回 404，/daily-image/* 落到静态 404。
+// 恢复时把 /api/daily-news 与 /daily-image/([^/]+) 两条路由以及 dailyNews、dailyImage 的 import 加回。
 const routes: { pattern: RegExp; handler: Handler; methods?: string[] }[] = [
   { pattern: /^\/api\/posts$/, handler: postList },
   { pattern: /^\/api\/post\/([^/]+)$/, handler: postBySlug },
   { pattern: /^\/api\/answerbook$/, handler: answerbook },
   { pattern: /^\/api\/hotboard$/, handler: hotboard },
-  { pattern: /^\/api\/daily-news$/, handler: dailyNews },
   { pattern: /^\/api\/contact$/, handler: contact, methods: ['POST'] },
   { pattern: /^(?:\/api\/subscribe(?:\/status)?|\/api\/internal\/mail-maintenance|\/subscribe\/(?:confirm|renew))$/, handler: subscribe, methods: ['GET', 'HEAD', 'POST'] },
   // The mail desk owns every /mail path (page, assets, API, unsubscribe); keep it ahead of /api/:collection.
   { pattern: /^\/mail(?:\/.*)?$/, handler: mail, methods: ['GET', 'HEAD', 'POST', 'DELETE'] },
   { pattern: /^\/api\/([^/]+)$/, handler: collection },
   { pattern: /^\/blog\/([^/]+)$/, handler: blogPost },
-  { pattern: /^\/daily-image\/([^/]+)$/, handler: dailyImage },
   { pattern: /^\/anime-image\/([^/]+)$/, handler: animeImage },
   { pattern: /^\/media\/(.+)$/, handler: media },
   { pattern: /^\/rss\.xml$/, handler: rss },
