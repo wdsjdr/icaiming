@@ -1,5 +1,5 @@
 import { errorResponse, HttpError, type Env } from '../../server/r2';
-import type { Handler } from '../shared';
+import { isAllowedPublicOrigin, type Handler } from '../shared';
 
 const resendEndpoint = 'https://api.resend.com/emails';
 const maxBodyBytes = 16_000;
@@ -45,7 +45,7 @@ export const contact: Handler = async (request, env) => {
   try {
     if (request.method !== 'POST') throw new HttpError(405, '请求方法不被允许');
     const origin = request.headers.get('Origin');
-    if (origin && origin !== new URL(request.url).origin) throw new HttpError(403, '请求来源不被允许');
+    if (!isAllowedPublicOrigin(request, origin)) throw new HttpError(403, '请求来源不被允许');
     if (!(request.headers.get('Content-Type') ?? '').includes('application/json')) throw new HttpError(415, '请求格式不正确');
     const raw = await request.text();
     if (new TextEncoder().encode(raw).length > maxBodyBytes) throw new HttpError(413, '留言内容过长');

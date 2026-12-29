@@ -4,7 +4,7 @@
 // neutral responses) and renders plain paper-style pages.
 
 import type { Env } from '../../server/r2';
-import type { Handler } from '../shared';
+import { isAllowedPublicOrigin, type Handler } from '../shared';
 import {
   confirmSubscription,
   findSubscriber,
@@ -17,6 +17,7 @@ import {
   subscriberState,
   verifyConfirmToken,
   verifyRenewToken,
+  SITE_ORIGIN,
   SUBSCRIPTION_TERM_DAYS,
 } from '../mail/subscriptions';
 import { unsubscribeToken } from '../mail/auth';
@@ -203,11 +204,11 @@ async function handleStatus(request: Request, env: Env): Promise<Response> {
 // POST /api/subscribe
 // ---------------------------------------------------------------------------------------------
 
-async function handleSubscribeRequest(request: Request, env: Env, url: URL): Promise<Response> {
+async function handleSubscribeRequest(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed('POST');
 
   const originHeader = request.headers.get('Origin');
-  if (originHeader && originHeader !== url.origin) return apiError(403, '请求来源不被允许', 'FORBIDDEN');
+  if (!isAllowedPublicOrigin(request, originHeader)) return apiError(403, '请求来源不被允许', 'FORBIDDEN');
 
   if (!(request.headers.get('Content-Type') ?? '').toLowerCase().includes('application/json')) {
     return apiError(415, '请求格式不正确', 'UNSUPPORTED_MEDIA_TYPE');
@@ -270,9 +271,9 @@ async function handleSubscribeRequest(request: Request, env: Env, url: URL): Pro
   const token = await signConfirmToken(secret, email, tokenExp);
   if (!token) return apiError(503, '服务暂时不可用，请稍后重试', 'INTERNAL');
 
-  const link = `${url.origin}/subscribe/confirm?token=${encodeURIComponent(token)}`;
+  const link = `${SITE_ORIGIN}/subscribe/confirm?token=${encodeURIComponent(token)}`;
   const unsubToken = await unsubscribeToken(secret, email);
-  const unsubscribeUrl = `${url.origin}/mail/unsubscribe?email=${encodeURIComponent(email)}&token=${encodeURIComponent(unsubToken)}`;
+  const unsubscribeUrl = `${SITE_ORIGIN}/mail/unsubscribe?email=${encodeURIComponent(email)}&token=${encodeURIComponent(unsubToken)}`;
   const notice = renderSubscriptionNotice({ kind: 'confirm', link, unsubscribeUrl });
 
   try {
@@ -502,7 +503,7 @@ export const subscribe: Handler = async (request, env) => {
   const pathname = url.pathname;
   try {
     if (pathname === '/api/subscribe/status') return await handleStatus(request, env);
-    if (pathname === '/api/subscribe') return await handleSubscribeRequest(request, env, url);
+    if (pathname === '/api/subscribe') return await handleSubscribeRequest(request, env);
     if (pathname === '/api/internal/mail-maintenance') return await handleMaintenance(request, env);
     if (pathname === '/subscribe/confirm') return await handleConfirm(request, env, url);
     if (pathname === '/subscribe/renew') return await handleRenew(request, env, url);

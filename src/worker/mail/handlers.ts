@@ -2,7 +2,7 @@
 // and the unsubscribe landing page. Sending goes through ./smtp, rendering through ./render.
 
 import type { Env } from '../../server/r2';
-import type { Handler } from '../shared';
+import { isAllowedPublicOrigin, type Handler } from '../shared';
 import { renderLetter } from './render';
 import { sendMail, SmtpError, type MailAttachment } from './smtp';
 import {
@@ -188,7 +188,7 @@ function readAttachments(value: unknown): MailAttachment[] {
 // Writes from the desk UI are same-origin JSON only; a cross-site form post is rejected here.
 function writeGuard(request: Request): Response | null {
   const origin = request.headers.get('Origin');
-  if (origin && origin !== new URL(request.url).origin) return fail('来源不被允许', 403, 'BAD_ORIGIN');
+  if (!isAllowedPublicOrigin(request, origin)) return fail('来源不被允许', 403, 'BAD_ORIGIN');
   if (request.method === 'POST') {
     const type = (request.headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase();
     if (type !== 'application/json') return fail('请求格式不正确', 415, 'BAD_CONTENT_TYPE');
