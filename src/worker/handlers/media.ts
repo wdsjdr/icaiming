@@ -92,9 +92,9 @@ export const dailyImage: Handler = async (request, env, params) => {
 
 // Aggregator-generated anime artwork is stored flat under one prefix with lowercase slug names.
 // Anything else is a traversal attempt or a stale link, so it is rejected before touching R2.
-export const animeImageNamePattern = /^[a-z0-9-]{1,120}\.(?:jpe?g|png|webp|gif)$/;
+export const animeImageNamePattern = /^[a-z0-9-]{1,120}\.(?:jpe?g|png|webp|gif|avif)$/;
 const animeImageTypes: Record<string, string> = {
-  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif',
 };
 
 // Names are content-addressed (16-hex dhash), so a given URL never changes bytes and can be cached

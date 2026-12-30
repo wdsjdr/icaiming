@@ -2,7 +2,6 @@ import { dailyNews } from './news';
 import { epicFree } from './epic';
 import { steamDeals } from './steam';
 import { animeSchedule, animeSeason } from './anime';
-import { initAdultToggle } from './adult';
 import { animeGallery } from './gallery';
 import { dailyNav, gameTabs } from './nav';
 
@@ -17,7 +16,6 @@ export function initDailyPage() {
   if (!document.querySelector('[data-daily-hero]')) return;
   dailyNav();
   gameTabs();
-  initAdultToggle();
   void Promise.allSettled([dailyNews(), animeSchedule(), animeSeason(), animeGallery(), epicFree(), steamDeals()]);
 }
 

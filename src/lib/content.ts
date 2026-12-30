@@ -230,9 +230,9 @@ export const animeSeasonSchema = z.object({
 });
 // Files are content-addressed by a 16-hex dhash and never rewritten, so the pool is append-only.
 const animeImageHash = z.string().regex(/^[0-9a-f]{8,64}$/i, 'hash 须为十六进制');
-const animeImageFile = z.string().regex(/^[0-9a-f]{16}\.(?:jpe?g|png|webp|gif)$/, '图片文件名不合法');
+const animeImageFile = z.string().regex(/^[0-9a-f]{16}\.(?:jpe?g|png|webp|gif|avif)$/, '图片文件名不合法');
 export const animeImageEntrySchema = z.object({
-  key: z.string().regex(/^misc\/anime-images\/[0-9a-f]{16}\.(?:jpe?g|png|webp|gif)$/, '图片存储路径不合法'),
+  key: z.string().regex(/^misc\/anime-images\/[0-9a-f]{16}\.(?:jpe?g|png|webp|gif|avif)$/, '图片存储路径不合法'),
   file: animeImageFile,
   contentType: z.string().min(1),
   width: z.number().int().positive().optional(),

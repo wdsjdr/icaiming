@@ -93,6 +93,11 @@ test('anime images schema matches the content-addressed pool', () => {
   // The batched shape is gone; only the flat pool survives.
   assert.equal('batches' in parsed, false);
 
+  // The upstream random-image API mostly hands back AVIF, so the pool schema has to accept it.
+  const avif = imagesSample.images[0];
+  const avifParsed = animeImagesSchema.parse({ updatedAt: null, images: [{ ...avif, key: 'misc/anime-images/0123456789abcdef.avif', file: '0123456789abcdef.avif', contentType: 'image/avif' }] });
+  assert.equal(avifParsed.images[0].file, '0123456789abcdef.avif');
+
   const entry = imagesSample.images[0];
   for (const bad of [
     { ...entry, key: 'misc/anime-images/../secret.webp' },
@@ -252,6 +257,15 @@ test('animeImage serves bytes from misc/anime-images with real ephemeral Minifla
       assert.equal(response.headers.get('ETag'), (await bucket.head('misc/anime-images/0123456789abcdef.png'))?.httpEtag);
       assert.deepEqual(new Uint8Array(await response.arrayBuffer()), bytes);
     });
+    await t.test('avif files are served and fall back to image/avif without stored metadata', async () => {
+      const avifBytes = new Uint8Array([0, 0, 0, 0x1c, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66]);
+      await bucket.put('misc/anime-images/840f99d33a17d511.avif', avifBytes);
+      const response = await request('840f99d33a17d511.avif');
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('Content-Type'), 'image/avif');
+      assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
+      assert.deepEqual(new Uint8Array(await response.arrayBuffer()), avifBytes);
+    });
     await t.test('conditional requests return 304 and local dev is no-store', async () => {
       const etag = (await bucket.head('misc/anime-images/0123456789abcdef.png'))!.httpEtag;
       for (const method of ['GET', 'HEAD']) {
@@ -276,6 +290,6 @@ test('animeImage serves bytes from misc/anime-images with real ephemeral Minifla
 });
 
 test('anime image name matcher is anchored', () => {
-  for (const good of ['0123456789abcdef.webp', 'fedcba9876543210.jpeg', '0000000000000000.png', 'x.gif', 'a'.repeat(120) + '.jpg']) assert.ok(animeImageNamePattern.test(good), good);
+  for (const good of ['0123456789abcdef.webp', 'fedcba9876543210.jpeg', '0000000000000000.png', 'x.gif', '840f99d33a17d511.avif', 'a'.repeat(120) + '.jpg']) assert.ok(animeImageNamePattern.test(good), good);
   for (const bad of ['a.webp/', '/a.webp', 'a/b.webp', 'A.webp', 'a.svg', 'a.webp?x=1', 'a.webp ', '.webp', 'a'.repeat(121) + '.jpg']) assert.equal(animeImageNamePattern.test(bad), false, bad);
 });

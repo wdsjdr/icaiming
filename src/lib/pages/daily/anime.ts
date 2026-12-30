@@ -2,7 +2,6 @@ import type { AnimeSchedule, AnimeScheduleItem, AnimeSeason, AnimeSeasonItem } f
 import { fetchOptional } from '../../shared/fetch';
 import { node, link, empty, recover } from '../../shared/dom';
 import { formatTime } from '../../shared/format';
-import { adultVisible, onAdultChange } from './adult';
 
 const BEIJING_MS = 8 * 3600 * 1000;
 const DAY_MS = 86400000;
@@ -12,8 +11,8 @@ const SEASON_LIMIT = 18;
 
 type Titled = { titleCn?: string; titleNative: string; titleRomaji: string; bgmId?: number; siteUrl: string; cover: string; color?: string; adult?: boolean };
 
-// 成人向条目默认不渲染，只在用户确认开启后进入列表；封面另有模糊处理。
-const allowed = (item: { adult?: boolean }) => adultVisible() || !item.adult;
+// 成人向条目暂时在前端下线（开关已移除），放送表与新番只展示非成人向作品。
+const allowed = (item: { adult?: boolean }) => !item.adult;
 
 function animeTitle(item: Titled) { return item.titleCn || item.titleNative || item.titleRomaji; }
 function animeSubtitle(item: Titled) {
@@ -23,7 +22,7 @@ function animeSubtitle(item: Titled) {
 // Bangumi pages carry the Chinese community info, so they win over AniList when a match exists.
 function animeHref(item: Titled) { return item.bgmId ? `https://bgm.tv/subject/${item.bgmId}` : item.siteUrl; }
 
-function coverBox(item: Titled, className: string, adult = false) {
+function coverBox(item: Titled, className: string) {
   const box = node('span', '', className);
   if (item.color) box.style.backgroundColor = item.color;
   if (item.cover) {
@@ -32,7 +31,6 @@ function coverBox(item: Titled, className: string, adult = false) {
     image.addEventListener('error', () => image.remove());
     box.append(image);
   }
-  if (adult) box.append(node('span', 'R18', 'adult-badge'));
   return box;
 }
 
@@ -109,7 +107,6 @@ export async function animeSchedule() {
       const airingMs = item.airingAt * 1000;
       const { hours, minutes } = beijingParts(airingMs);
       const element = link(animeHref(item), '', 'board-card');
-      if (item.adult) element.classList.add('is-adult');
       if (airingMs <= now) element.classList.add('is-aired');
       if (isNext) element.classList.add('is-next');
       element.title = [animeTitle(item), animeSubtitle(item), isNext ? `下一部 · ${countdown(airingMs, now)}` : ''].filter(Boolean).join('\n');
@@ -119,7 +116,7 @@ export async function animeSchedule() {
         node('span', animeTitle(item), 'board-title'),
         node('span', item.totalEpisodes ? `EP ${item.episode} / ${item.totalEpisodes}` : `EP ${item.episode}`, 'board-ep'),
       );
-      element.append(coverBox(item, 'board-cover', item.adult), body);
+      element.append(coverBox(item, 'board-cover'), body);
       return element;
     };
 
@@ -127,7 +124,6 @@ export async function animeSchedule() {
       const airingMs = item.airingAt * 1000;
       const { hours, minutes } = beijingParts(airingMs);
       const element = link(animeHref(item), '', 'air-row');
-      if (item.adult) element.classList.add('is-adult');
       if (airingMs <= now) element.classList.add('is-aired');
       if (isNext) element.classList.add('is-next');
       const body = node('span', '', 'air-body');
@@ -136,7 +132,7 @@ export async function animeSchedule() {
       const info = node('span', '', 'air-meta');
       info.append(node('span', item.totalEpisodes ? `第 ${item.episode} 集 / 共 ${item.totalEpisodes}` : `第 ${item.episode} 集`), node('span', isNext ? `下一部 · ${countdown(airingMs, now)}` : countdown(airingMs, now), 'air-status'));
       body.append(info);
-      element.append(node('span', `${pad(hours)}:${pad(minutes)}`, 'air-time'), coverBox(item, 'air-cover', item.adult), body);
+      element.append(node('span', `${pad(hours)}:${pad(minutes)}`, 'air-time'), coverBox(item, 'air-cover'), body);
       return element;
     };
     const render = () => {
@@ -153,10 +149,9 @@ export async function animeSchedule() {
       const items = shown[active];
       columns.forEach((body, index) => body.replaceChildren(...(shown[index].length ? shown[index].map((item) => card(item, now, item === next)) : [node('span', '—', 'board-empty')])));
       list.setAttribute('aria-label', `周${WEEKDAYS[active]}放送`);
-      list.replaceChildren(...(items.length ? items.map((item) => row(item, now, item === next)) : [empty(days[active].length ? `周${WEEKDAYS[active]}的更新均为成人向条目，开启「含成人内容」后可见。` : `周${WEEKDAYS[active]}没有追踪中的番剧更新。`)]));
+      list.replaceChildren(...(items.length ? items.map((item) => row(item, now, item === next)) : [empty(`周${WEEKDAYS[active]}没有追踪中的番剧更新。`)]));
     };
     root.replaceChildren(board, tabs, list); render();
-    onAdultChange(render);
     // Countdowns are minute-grained; refresh only while the page is visible.
     window.setInterval(() => { if (document.visibilityState === 'visible') render(); }, 60000);
   } catch (error) { recover(root, animeSchedule, error); }
@@ -177,8 +172,7 @@ export async function animeSeason() {
     let expanded = false;
     const card = (item: AnimeSeasonItem, rank: number) => {
       const element = link(animeHref(item), '', 'season-card');
-      if (item.adult) element.classList.add('is-adult');
-      const cover = coverBox(item, 'season-cover', item.adult);
+      const cover = coverBox(item, 'season-cover');
       cover.append(node('span', String(rank).padStart(2, '0'), 'season-rank'));
       if (item.score) cover.append(node('span', `★ ${(item.score / 10).toFixed(1)}`, 'season-score'));
       element.append(cover, node('span', animeTitle(item), 'season-title'));
@@ -201,6 +195,5 @@ export async function animeSeason() {
       more.textContent = expanded ? '收起' : `展开全部 ${items.length} 部`;
     };
     root.replaceChildren(grid, more); render();
-    onAdultChange(render);
   } catch (error) { recover(root, animeSeason, error); }
 }
